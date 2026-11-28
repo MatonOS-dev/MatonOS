@@ -680,3 +680,5 @@ happened on live133. Instead, on live136 I reloaded hwsim by hand with
 - Capture PASS on `-audiodev none` (cmd-none.txt): 144000 frames in 3.1 s. On the wav audiodev capture never runs (QEMU wav has no input) → HAL times out per read.
 - LOW: HAL silence fallback on a stalled source is unpaced (3 s took 11 s, 2 s timeouts) — should pace silence in real time.
 - Next: Settings audio page.
+- Settings → Hardware → Audio showed "No audio output devices" though the HAL reported both ports: bridge target_caller_allowlist had no `audio org.matonos.settings`, client refused locally (no bridge log). Fixed 00d7a759; verify on next image build (bridge is a persistent priv-app, not adb-installable).
+- Settings audio page = existing Hardware audio card (outputs + per-device boost). Volume/routing stay stock Android.
