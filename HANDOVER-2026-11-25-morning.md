@@ -673,3 +673,10 @@ happened on live133. Instead, on live136 I reloaded hwsim by hand with
 - Device names: wpctl shows "Webcam C310" (alsa + v4l2), virtio card vendor "Red Hat, Inc." (apex_media 0befa52 PASS).
 - live180 + target-loop.img deleted; live182 (installed disk ~/matonos/vm/live182/target.img) is the one booting image.
 - Next: item 7 rest — audio playback/capture test, then Settings audio page.
+
+### 23:45 — item 7 audio end-to-end (live182)
+- Test tool: scratchpad audiocheck/AudioCheck.java → dex via javac + prebuilts/r8/r8.jar D8; run `CLASSPATH=/data/local/tmp/audiocheck.dex app_process /system/bin AudioCheck play|rec`; result in /data/local/tmp/ac.txt (app_process drops System.out).
+- Playback PASS: AudioTrack -12 dBFS tone at media 15/15 → virtio wav peak 8000 (exact). Route device shows as "ip" (0x800000).
+- Capture PASS on `-audiodev none` (cmd-none.txt): 144000 frames in 3.1 s. On the wav audiodev capture never runs (QEMU wav has no input) → HAL times out per read.
+- LOW: HAL silence fallback on a stalled source is unpaced (3 s took 11 s, 2 s timeouts) — should pace silence in real time.
+- Next: Settings audio page.
