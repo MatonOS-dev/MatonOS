@@ -488,6 +488,30 @@ int OpenExpectedBlock(const char* path,uint64_t expected,int flags,struct stat* 
 
 // Whole-drive TRIM before the new layout. Drives without discard (HDDs, most
 // USB bridges) only log: trimming is an optimisation, never an install gate.
+// Zeroes [offset, offset+length) of the disk. A discard need not read back as
+// zeros, so the old userdata superblock can survive a reinstall; fs_mgr then
+// finds a filesystem it cannot decrypt with the new metadata key and init
+// reboots to the bootloader on every boot.
+int ZeroRange(uint64_t expected,const char* disk,uint64_t offset,uint64_t length) {
+    struct stat st{};
+    const int fd=OpenExpectedBlock(disk,expected,O_RDWR,&st);
+    if(fd<0)return 1;
+    uint64_t range[2]={offset,length};
+    if(ioctl(fd,BLKZEROOUT,range)==0){CLOSE_FD(fd);return 0;}
+    __android_log_print(ANDROID_LOG_INFO,kTag,"storage helper: BLKZEROOUT %s not done: %s; writing zeros",disk,strerror(errno));
+    std::vector<char> zeros(1<<20,0);
+    for(uint64_t done=0;done<length;) {
+        const size_t n=static_cast<size_t>(std::min<uint64_t>(zeros.size(),length-done));
+        const ssize_t w=pwrite(fd,zeros.data(),n,static_cast<off_t>(offset+done));
+        if(w<0&&errno==EINTR)continue;
+        if(w<=0){const int e=errno;CLOSE_FD(fd);return HelperFail("zero",disk,e);}
+        done+=static_cast<uint64_t>(w);
+    }
+    const bool synced=fsync(fd)==0;const int e=errno;
+    CLOSE_FD(fd);
+    return synced?0:HelperFail("fsync",disk,e);
+}
+
 int DiscardDisk(uint64_t expected,const char* disk) {
     struct stat st{};
     const int fd=OpenExpectedBlock(disk,expected,O_RDWR,&st);
@@ -609,6 +633,8 @@ int HelperMain(int argc,char** argv) {
         return PrintDriveHealth(std::strtoull(argv[2],nullptr,10),argv[3]);
     if(argc==4&&std::strcmp(argv[1],"--discard")==0)
         return DiscardDisk(std::strtoull(argv[2],nullptr,10),argv[3]);
+    if(argc==6&&std::strcmp(argv[1],"--zero")==0)
+        return ZeroRange(std::strtoull(argv[2],nullptr,10),argv[3],std::strtoull(argv[4],nullptr,10),std::strtoull(argv[5],nullptr,10));
     if(argc==5&&std::strcmp(argv[1],"--boot-entry")==0)
         return WriteEfiBootEntry(std::strtoull(argv[2],nullptr,10),argv[3],argv[4]);
     if(argc<5||std::strcmp(argv[1],"--exec-helper")!=0)return -1;

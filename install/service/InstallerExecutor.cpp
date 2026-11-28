@@ -62,6 +62,10 @@ bool Run(const std::vector<std::string>& arguments, uint64_t disk_sequence, std:
         } else if (arguments[0] == "@discard") {
             if (arguments.size() != 2) _exit(125);
             helper_args.push_back("--discard");helper_args.push_back(std::to_string(disk_sequence));helper_args.push_back(arguments[1]);
+        } else if (arguments[0] == "@zero") {
+            if (arguments.size() != 4) _exit(125);
+            helper_args.push_back("--zero");helper_args.push_back(std::to_string(disk_sequence));
+            helper_args.push_back(arguments[1]);helper_args.push_back(arguments[2]);helper_args.push_back(arguments[3]);
         } else if (arguments[0] == "@boot-entry") {
             if (arguments.size() != 3) _exit(125);
             helper_args.push_back("--boot-entry");helper_args.push_back(std::to_string(disk_sequence));
@@ -392,6 +396,14 @@ bool WriteGptToDisk(const WriteGpt& gpt,const Drive& d,const ProgressCallback& p
     args.push_back(d.path);
     if(!Run(args,d.disk_sequence,error))return false;
     if(!Run({"@rescan",d.path},d.disk_sequence,error))return false;
+    // Clear old filesystem signatures and f2fs/ext4 metadata areas at the head
+    // of each new partition (64 MiB: the extent verified to make a reinstall
+    // boot like a blank disk).
+    if(progress)progress({0,0,"Clearing old file systems"});
+    for(const auto& p:gpt.partitions) {
+        const uint64_t length=std::min<uint64_t>(p.size_bytes,64ull<<20);
+        if(!Run({"@zero",d.path,std::to_string(p.start_bytes),std::to_string(length)},d.disk_sequence,error))return false;
+    }
     return true;
 }
 
