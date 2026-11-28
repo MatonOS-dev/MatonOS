@@ -657,3 +657,11 @@ happened on live133. Instead, on live136 I reloaded hwsim by hand with
   nothing focused (my injected PIN). Needs a real-user repro before any
   fix. Installed boot also shows pc_gpu_detect sys_admin + vendor_modprobe
   key write again (gone on live 154); harmless, low prio.
+
+### 22:00 — test account, sign-in, USB names
+- Test account created on the OTA server (creds ~/.config/matonos/test-account.json, 0600). Installer sign-in PASS on live180.
+- Server fix matonos-ota bc1e0ae: register checks machine-id before insert (401 no longer orphans an account). Deployed.
+- Account not applied on first boot: SetupApplier sent APPLY_SETUP_ACCOUNT with receiverPermission that Settings doesn't hold → silently dropped. Fixed a300861a (no receiverPermission; receiver's android:permission gates the sender). Manual `am broadcast` adds the account OK.
+- USB/PCI names: apex_media 0befa52 (libudev-zero fills ID_*_FROM_DATABASE) + hwdata v0.413 usb.ids/pci.ids shipped in media APEX. Host test matches udevadm.
+- OPEN: reinstall over an existing install boot-loops ("reboot ... bootloader" at ~10 s). Blank-disk install is fine. Disk kept: ~/matonos/vm/live180/target-loop.img + vars-loop.fd.
+- build-181 (dt a300861a) running: verify account applied + wpctl names.
