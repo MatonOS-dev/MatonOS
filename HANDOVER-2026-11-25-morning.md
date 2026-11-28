@@ -642,3 +642,9 @@ happened on live133. Instead, on live136 I reloaded hwsim by hand with
   Provider now keys IDs on usb:VID:PID:SERIAL:IF:INDEX from sysfs (node
   name fallback without serial) + hal_camera_default sysfs read rules.
   Untested; build-180 (after 179). Test: set Front, replug, still FRONT.
+- 20:15 build-180 PASS camera: name "UVC Camera (046d 081b) (V4L2)";
+  ID 686315750 is identical across 3 replugs and a reboot (USB serial
+  identity); Front set in Settings survives a replug (dumpsys [FRONT]).
+  No new denials. Reboot drops the role on the LIVE image only: /data is
+  /dev/block/ram0 there. Persistence on an installed disk is untested
+  (it uses an ordinary persist.* prop, written to persistent_properties).
