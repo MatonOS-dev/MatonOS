@@ -664,4 +664,5 @@ happened on live133. Instead, on live136 I reloaded hwsim by hand with
 - Account not applied on first boot: SetupApplier sent APPLY_SETUP_ACCOUNT with receiverPermission that Settings doesn't hold → silently dropped. Fixed a300861a (no receiverPermission; receiver's android:permission gates the sender). Manual `am broadcast` adds the account OK.
 - USB/PCI names: apex_media 0befa52 (libudev-zero fills ID_*_FROM_DATABASE) + hwdata v0.413 usb.ids/pci.ids shipped in media APEX. Host test matches udevadm.
 - OPEN: reinstall over an existing install boot-loops ("reboot ... bootloader" at ~10 s). Blank-disk install is fine. Disk kept: ~/matonos/vm/live180/target-loop.img + vars-loop.fd.
-- build-181 (dt a300861a) running: verify account applied + wpctl names.
+- Reinstall loop CAUSE: plan never wipes userdata; disk discard does not read back zeros, old superblock survives, fresh metadata key can't use it. Zeroing 64 MiB of userdata on target-loop.img → no loop. Fix 4afc1b82: helper --zero (BLKZEROOUT, pwrite fallback) on every new partition head after GPT write.
+- build-181 superseded; build-182 (dt 4afc1b82) running: verify reinstall over live180 disk, account applied, wpctl names.
