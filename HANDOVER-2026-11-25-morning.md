@@ -648,3 +648,12 @@ happened on live133. Instead, on live136 I reloaded hwsim by hand with
   No new denials. Reboot drops the role on the LIVE image only: /data is
   /dev/block/ram0 there. Persistence on an installed disk is untested
   (it uses an ordinary persist.* prop, written to persistent_properties).
+- 20:45 build-180 INSTALL PASS: installer (account Skip → "none") wrote
+  the 32 GiB disk; installed boot alone (f2fs /data). Camera ID 686315750
+  unchanged; Front set in Settings survives a reboot ([FRONT] in
+  dumpsys). Camera roles item DONE.
+  Found: SystemUI ANR "Input dispatching timed out (no focused window)"
+  on DesktopWallpaperActivity when keys were sent right after boot with
+  nothing focused (my injected PIN). Needs a real-user repro before any
+  fix. Installed boot also shows pc_gpu_detect sys_admin + vendor_modprobe
+  key write again (gone on live 154); harmless, low prio.
