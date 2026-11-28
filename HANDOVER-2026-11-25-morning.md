@@ -687,3 +687,4 @@ happened on live133. Instead, on live136 I reloaded hwsim by hand with
 - build-183 (dt eeeea939, Settings audio allowlist) running since 23:33; verify Hardware → Audio lists "Virtio 1.0 sound" on it.
 - Night queue 1–7 done; backlog (setup.json, signing check, security page, F-Droid stats) done; Seedvault blocked on chunker licence. Nothing else queued.
 - Open design choice for the morning: on a stalled capture source the HAL blocks 2 s per retry (3 s took 11 s). Option: return silence per buffer while keeping the stream instead of tearing it down.
+- 00:50 build-183 (dt eeeea939) live boot (~/matonos/vm/live183, -audiodev none): Settings → Hardware → Audio output lists "Virtio 1.0 sound Stereo: 1.00×"; bridge logs Authorized call:get_devices target=audio for Settings. Item 7 DONE. Booting installed image is still live182/target.img (live183 is live-only).
