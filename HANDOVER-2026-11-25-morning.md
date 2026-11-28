@@ -682,3 +682,8 @@ happened on live133. Instead, on live136 I reloaded hwsim by hand with
 - Next: Settings audio page.
 - Settings → Hardware → Audio showed "No audio output devices" though the HAL reported both ports: bridge target_caller_allowlist had no `audio org.matonos.settings`, client refused locally (no bridge log). Fixed 00d7a759; verify on next image build (bridge is a persistent priv-app, not adb-installable).
 - Settings audio page = existing Hardware audio card (outputs + per-device boost). Volume/routing stay stock Android.
+
+### 00:20 — watchdog
+- build-183 (dt eeeea939, Settings audio allowlist) running since 23:33; verify Hardware → Audio lists "Virtio 1.0 sound" on it.
+- Night queue 1–7 done; backlog (setup.json, signing check, security page, F-Droid stats) done; Seedvault blocked on chunker licence. Nothing else queued.
+- Open design choice for the morning: on a stalled capture source the HAL blocks 2 s per retry (3 s took 11 s). Option: return silence per buffer while keeping the stream instead of tearing it down.
