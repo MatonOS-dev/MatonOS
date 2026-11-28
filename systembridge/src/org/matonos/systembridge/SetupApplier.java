@@ -197,8 +197,9 @@ final class SetupApplier {
                     .putExtra("refresh_token", refreshToken)
                     .putExtra("machine_id", installerMachineId)
                     .addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
-            context.sendBroadcastAsUser(intent, UserHandle.SYSTEM,
-                    "org.matonos.permission.APPLY_SETUP_ACCOUNT");
+            // The receiver's android:permission gates the sender; a receiverPermission here
+            // would require Settings to hold it too and drop the broadcast silently.
+            context.sendBroadcastAsUser(intent, UserHandle.SYSTEM);
         } catch (Exception error) {
             failed.add("account");
             Log.e(TAG, "Failed to apply first-boot MatonOS account; account data will be discarded", error);

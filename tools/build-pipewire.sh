@@ -88,6 +88,8 @@ fetch alsa-ucm-conf https://github.com/alsa-project/alsa-ucm-conf.git 28776e1e22
 fetch glib https://gitlab.gnome.org/GNOME/glib.git 41eca60845d3fc309af361f5e7f801ba339099aa
 fetch libffi https://gitlab.freedesktop.org/gstreamer/meson-ports/libffi.git 83d0cfd00d7d37af4b4349511d29f1f0512621b3
 fetch libudev-zero https://github.com/illiliti/libudev-zero.git 7a6eee2db11f2eb0f7fd065ae9597fcd270e6734
+# usb.ids + pci.ids: libudev-zero names devices from these (no udevd hwdb).
+fetch hwdata https://github.com/vcrhonek/hwdata.git 1cf7032160ad57e2eaad36c4f23eede1edd8203b
 fetch pipewire https://gitlab.freedesktop.org/pipewire/pipewire.git 8fa27cabdc6c0c1350c69c026af5850ef0af1e26
 fetch wireplumber https://gitlab.freedesktop.org/pipewire/wireplumber.git 11e501181fb87dc8e72e55156d672109fbad2434
 # MatonOS' MIT glibc-ism header, force-included into PipeWire and WirePlumber.
@@ -170,7 +172,7 @@ make -C "$SRC/libudev-zero" clean
 make -C "$SRC/libudev-zero" -j"$JOBS" CC="$CC" AR="$AR" \
   CFLAGS="$CFLAGS -DUDEV_MONITOR_NLGRP=0x1" LDFLAGS="$LDFLAGS" PREFIX="$PREFIX" \
   LIBDIR="$PREFIX/lib64" INCLUDEDIR="$PREFIX/include" DESTDIR="$DEST" \
-  USB_IDS_PATH=$PREFIX/etc/usb.ids install-shared
+  USB_IDS_PATH=$PREFIX/share/hwdata/usb.ids PCI_IDS_PATH=$PREFIX/share/hwdata/pci.ids install-shared
 
 info "Building GLib/GIO (WirePlumber runtime dependency)"
 if [[ ! -f $DEST$PREFIX/lib64/libgio-2.0.so ]]; then
@@ -302,6 +304,9 @@ LD_LIBRARY_PATH="$OUT/glib-host/gio:$OUT/glib-host/glib:$OUT/glib-host/gobject:$
 DESTDIR="$DEST" ninja -C "$OUT/wireplumber" install
 
 info "Staging ALSA UCM profiles and vendor files"
+mkdir -p "$DEST$PREFIX/share/hwdata" "$DEST$PREFIX/share/licenses/hwdata"
+cp "$SRC/hwdata/usb.ids" "$SRC/hwdata/pci.ids" "$DEST$PREFIX/share/hwdata/"
+cp "$SRC/hwdata/LICENSE" "$DEST$PREFIX/share/licenses/hwdata/LICENSE"
 mkdir -p "$DEST$PREFIX/etc/alsa/ucm2"
 cp -a "$SRC/alsa-ucm-conf/ucm2/." "$DEST$PREFIX/etc/alsa/ucm2/"
 mkdir -p "$DEST$PREFIX/etc/pipewire" "$DEST$PREFIX/etc/wireplumber"
