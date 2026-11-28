@@ -666,3 +666,10 @@ happened on live133. Instead, on live136 I reloaded hwsim by hand with
 - OPEN: reinstall over an existing install boot-loops ("reboot ... bootloader" at ~10 s). Blank-disk install is fine. Disk kept: ~/matonos/vm/live180/target-loop.img + vars-loop.fd.
 - Reinstall loop CAUSE: plan never wipes userdata; disk discard does not read back zeros, old superblock survives, fresh metadata key can't use it. Zeroing 64 MiB of userdata on target-loop.img → no loop. Fix 4afc1b82: helper --zero (BLKZEROOUT, pwrite fallback) on every new partition head after GPT write.
 - build-181 superseded; build-182 (dt 4afc1b82) running: verify reinstall over live180 disk, account applied, wpctl names.
+
+### 23:25 — build-182 verified (live182)
+- Reinstall over the previous installed disk: install complete, installed boot has NO reboot loop (4afc1b82 PASS).
+- First-boot account: `matontest` in AccountManager (a300861a PASS).
+- Device names: wpctl shows "Webcam C310" (alsa + v4l2), virtio card vendor "Red Hat, Inc." (apex_media 0befa52 PASS).
+- live180 + target-loop.img deleted; live182 (installed disk ~/matonos/vm/live182/target.img) is the one booting image.
+- Next: item 7 rest — audio playback/capture test, then Settings audio page.
