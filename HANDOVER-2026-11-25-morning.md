@@ -718,3 +718,9 @@ happened on live133. Instead, on live136 I reloaded hwsim by hand with
 - Boot screen (4378977b): BGRT logo untouched; wordmark fades in over 2 s (part0, once), then pulses 100->60% over 2.5 s (part1, loop); bar removed. Frames are trimmed to the logo+wordmark box with RLE DEFLATE: 3.2 MiB zip at 1920x1020. The composer ran on live186's OVMF BGRT; not yet seen booting.
 - Test note: start Flatpak apps via their Launcher_<hash> alias, never StubActivity directly ("no application reference").
 - build-187 started for both.
+
+## 2026-11-29 21:30 — build-187 boots
+- build-187 (dt c178464d) boots on ~/matonos/vm/live187 (window). bootanim ran 9.3 s from the composed fade+pulse zip.
+- BUG found + fixed (69ce99f7, needs next build): deflate_rle rescanned whole runs (quadratic) -> matonos-bootlogo took 7.6-8 s in post-fs, delaying boot. Capped scan at 258: 352 ms on the VM.
+- Boot animation can't be captured: QEMU screendump says "no surface" with GL scanout; adb is up only after boot. Watch the window.
+- live186: live.img + server live-186.img deleted; live186/target.img (installed build-186) kept until 187+ is installed.
