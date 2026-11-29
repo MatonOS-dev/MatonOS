@@ -712,3 +712,9 @@ happened on live133. Instead, on live136 I reloaded hwsim by hand with
 - PASS: store install of Extreme Tux Racer (Flatpak, ~15 min incl. runtime), launches, renders, menu music continuous on host (476/499 loud 10 ms windows).
 - BUG: Launcher3 FATAL NPE at Tux launch: TaskbarUIController.toggleAllApps:250 via TaskbarManagerImpl$AllAppsIntentSender (controllers null). Launcher restarted; all-apps panel popped over the game. Not yet investigated (likely a Super/Meta key or all-apps intent fired while taskbar UI controller not attached).
 - Known: default media volume 5/15 is quiet.
+
+## 2026-11-29 20:10 — Launcher3 NPE fixed, boot fade done
+- Launcher3 0002 (patches/packages/apps/Launcher3, approved in preflight under the 11-16 Launcher3 approval): TaskbarActivityContext.onDestroy re-inits the static TaskbarUIController.DEFAULT and then nulls it; toggleAllAppsSearch now toggles the taskbar's own All Apps when the ui controller is DEFAULT. APK-only build tested on live186: no crash across all-apps key presses with game, Settings and home in front, or after a density change.
+- Boot screen (4378977b): BGRT logo untouched; wordmark fades in over 2 s (part0, once), then pulses 100->60% over 2.5 s (part1, loop); bar removed. Frames are trimmed to the logo+wordmark box with RLE DEFLATE: 3.2 MiB zip at 1920x1020. The composer ran on live186's OVMF BGRT; not yet seen booting.
+- Test note: start Flatpak apps via their Launcher_<hash> alias, never StubActivity directly ("no application reference").
+- build-187 started for both.
