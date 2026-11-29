@@ -731,3 +731,4 @@ happened on live133. Instead, on live136 I reloaded hwsim by hand with
 - Installed via the Settings wizard to the 32G NVMe (no Wi-Fi, no lock, Linux on, account skipped): "Installation complete".
 - Installed disk: boots in 32 s, no crashes, only known /oem/media denials; all-apps key over Settings and home: no Launcher3 crash; play 288000/288000 frames, rec peak 8412, no capture stalls.
 - Boot animation still unseen by eye (headless at night). One booting image = ~/matonos/vm/live188 (live.img + installed target.img); live186/187 deleted.
+- 23:xx item 7 (media APEX) leftovers: camera roles already done 11-27; default music volume now 10/15 (ro.config.media_vol_default, e798dc3d), lands in next build — not worth a night build alone. Night queue empty otherwise.
