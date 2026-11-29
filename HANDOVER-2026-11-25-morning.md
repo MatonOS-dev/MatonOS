@@ -725,3 +725,9 @@ happened on live133. Instead, on live136 I reloaded hwsim by hand with
 - Boot animation can't be captured: QEMU screendump says "no surface" with GL scanout; adb is up only after boot. Watch the window.
 - live186: live.img + server live-186.img deleted; live186/target.img (installed build-186) kept until 187+ is installed.
 - 21:25 build-188 started (dt 229ab923, includes bootlogo speed fix). Next: install 188 to disk, check Launcher3 fix + sound + boot time; then delete live187.
+
+## 2026-11-29 22:50 — build-188 install test PASS
+- build-188 (dt 229ab923) live boot 32 s; matonos-bootlogo no longer shows up in init's slow-service log (was 7.6 s).
+- Installed via the Settings wizard to the 32G NVMe (no Wi-Fi, no lock, Linux on, account skipped): "Installation complete".
+- Installed disk: boots in 32 s, no crashes, only known /oem/media denials; all-apps key over Settings and home: no Launcher3 crash; play 288000/288000 frames, rec peak 8412, no capture stalls.
+- Boot animation still unseen by eye (headless at night). One booting image = ~/matonos/vm/live188 (live.img + installed target.img); live186/187 deleted.
