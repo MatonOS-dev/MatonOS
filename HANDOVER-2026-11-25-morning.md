@@ -691,3 +691,12 @@ happened on live133. Instead, on live136 I reloaded hwsim by hand with
 - 09:50 capture stall fix (user: continue → recommended option): apex_media 7dc31eb waits one buffer period, pads silence, tears down only after 2 s continuous stall; dt 9765ed72. build-184 running; verify on wav audiodev that 3 s rec takes ~3 s.
 - 11:30 build-184 verified (live184, wav audiodev = stalled source): 3 s rec = 144000 frames in 3.12 s (was 11 s); one "capture stalled for 2000 ms" log, then paced silence. live183 + server live-183.img deleted. Booting installed image still live182/target.img.
 - 14:40 audio leftovers: maton-pipewire-proxy removed (apex_media 5e06d12, dt 889c0aaf; nothing built or started it). native-hal is NOT dead — it is the MATON_AUDIO_PIPEWIRE_HAL=false HAL and ships the HAL .rc + VINTF manifest; kept. "ip" route type is deliberate (ModulePipeWire.cpp: IP ports = no plug intents/routing side effects); closed.
+- 17:45 Sound ticking = my pipewire-hal playback path (not QEMU). Fix 1 b15aa18
+  (chunk.size = pw_buffer.requested, was maxsize) in build-185: still broken,
+  3 s tone took 13 s to write (one 5 ms Android period per ~21 ms PW cycle).
+  Fix 2 315521a (dt a79206b6): transfer() returns once queue <= max(requested,
+  write) instead of waiting for full consumption. On-device HAL swap untestable:
+  restarting HAL/PipeWire in a running VM leaves virtio-snd hw_ptr at 0
+  (also with the original binary). build-186 tests fix 2 on a clean boot, then
+  install to disk for the user. MISTAKE: I ran `logcat -c` on live185 (test VM)
+  at 15:31 guest time, against the rule.
