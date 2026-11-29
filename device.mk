@@ -187,6 +187,8 @@ PRODUCT_VENDOR_PROPERTIES += media.c2.hal.selection=aidl
 # Bigger log buffers: permissive-mode SELinux audit messages otherwise push
 # everything useful out of logcat during bring-up.
 PRODUCT_VENDOR_PROPERTIES += ro.logd.size=16M
+# Default music volume 10/15: AOSP default (5/15) is barely audible on PC speakers.
+PRODUCT_PRODUCT_PROPERTIES += ro.config.media_vol_default=10
 
 # Mainline kernels have no /dev/ashmem. Without this, libcutils only uses memfd
 # when the kernel has the SELinux memfd_class capability *and* the app targets
