@@ -724,3 +724,4 @@ happened on live133. Instead, on live136 I reloaded hwsim by hand with
 - BUG found + fixed (69ce99f7, needs next build): deflate_rle rescanned whole runs (quadratic) -> matonos-bootlogo took 7.6-8 s in post-fs, delaying boot. Capped scan at 258: 352 ms on the VM.
 - Boot animation can't be captured: QEMU screendump says "no surface" with GL scanout; adb is up only after boot. Watch the window.
 - live186: live.img + server live-186.img deleted; live186/target.img (installed build-186) kept until 187+ is installed.
+- 21:25 build-188 started (dt 229ab923, includes bootlogo speed fix). Next: install 188 to disk, check Launcher3 fix + sound + boot time; then delete live187.
