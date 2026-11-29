@@ -700,3 +700,9 @@ happened on live133. Instead, on live136 I reloaded hwsim by hand with
   (also with the original binary). build-186 tests fix 2 on a clean boot, then
   install to disk for the user. MISTAKE: I ran `logcat -c` on live185 (test VM)
   at 15:31 guest time, against the rule.
+- 19:15 build-186 PASS sound: live boot and installed disk both carry a 3 s
+  1 kHz tone continuously to the host (300/300 10 ms windows, no gaps).
+  Installed via the Settings wizard (no Wi-Fi, no lock, Linux on, account
+  skipped); ~/matonos/vm/live186/target.img boots alone (cmd-installed.txt,
+  window + tuned pa). Default music volume 5/15 is quiet (tone peak 190/8000);
+  set to 15 for the test. live182/184/185 deleted; one booting image = live186.
