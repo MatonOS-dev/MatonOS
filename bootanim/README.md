@@ -16,9 +16,12 @@ no-BGRT and error fallback.
 init starts class `core` and the stock `bootanim` service. Init mounts a tmpfs on `/oem` itself because the image root is read-only and `/oem` is only an empty directory. It labels the mount with `restorecon`, creates `/oem/media`,
 and copies the static fallback there. With a valid ACPI BGRT status bit, the
 program reads the firmware BMP and offsets, chooses the first connected DRM connector's
-first mode, and writes four 8 fps RGB PNG frames plus `desc.txt` as a stored ZIP.
-The firmware bitmap stays at its BGRT position; the MatonOS wordmark is centered
-below it, with a short moving progress segment beneath the wordmark. The new
+first mode, and writes a stored ZIP at 12 fps with two parts: `part0` (played
+once) fades the MatonOS wordmark in over 2 s, `part1` (looped until boot
+completes) pulses it gently between 100% and 60% over 2.5 s. The firmware bitmap
+stays at its BGRT position; the wordmark is centered below it. Frames cover only
+the logo+wordmark box (`trim.txt`), so looping-part textures stay small, and the
+PNGs use a tiny run-length DEFLATE since frames are mostly flat black. The new
 ZIP is written beside the fallback and atomically renamed over it only after
 all entries are complete. The BMP reader accepts uncompressed 24-bit and 32-bit files, including top-down images.
 

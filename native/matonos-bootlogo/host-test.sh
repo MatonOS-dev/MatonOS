@@ -37,7 +37,24 @@ from PIL import Image
 z=zipfile.ZipFile(sys.argv[1]); print(z.read('desc.txt').decode().strip())
 for n in sorted(x for x in z.namelist() if x.endswith('.png')):
  d=z.read(n); assert d[:8]==b'\x89PNG\r\n\x1a\n'; w,h=struct.unpack('>II',d[16:24]); im=Image.open(io.BytesIO(d)); im.load(); print(f'{n}: decoded {w}x{h}')
- assert (w,h)==(320,240) and im.size==(320,240)
+ assert im.size==(w,h)
+desc=z.read('desc.txt').decode().split('\n')
+assert desc[0]=='320 240 12' and desc[1]=='p 1 0 part0' and desc[2]=='p 0 0 part1', desc
+f0=sorted(n for n in z.namelist() if n.startswith('part0/') and n.endswith('.png'))
+f1=sorted(n for n in z.namelist() if n.startswith('part1/') and n.endswith('.png'))
+assert len(f0)==24 and len(f1)==30, (len(f0),len(f1))
+for part,frames in (('part0',f0),('part1',f1)):
+ t=z.read(part+'/trim.txt').decode().split()
+ assert len(t)==len(frames) and len(set(t))==1, t[:2]
+ tw,th=map(int,t[0].split('+')[0].split('x'))
+ for n in frames: assert Image.open(io.BytesIO(z.read(n))).size==(tw,th)
+ assert all(i.compress_type==zipfile.ZIP_STORED for i in z.infolist())
+lum=lambda n: sum(Image.open(io.BytesIO(z.read(n))).convert('L').getdata())
+fade=[lum(n) for n in f0]; pulse=[lum(n) for n in f1]
+assert fade==sorted(fade) and fade[0]<fade[-1], fade   # fades in
+assert pulse[0]==max(pulse) and min(pulse)<pulse[0], pulse  # dips and returns
+assert abs(fade[-1]-pulse[0])<=fade[-1]//100+1           # seamless hand-off
+print('fade/pulse ok', t[0], fade[0], fade[-1], min(pulse))
 PY
 
 # Also exercise 32-bit top-down BMP rows.
