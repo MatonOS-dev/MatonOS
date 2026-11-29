@@ -1,0 +1,18 @@
+--- a/quickstep/src/com/android/launcher3/taskbar/TaskbarManagerImpl.java
++++ b/quickstep/src/com/android/launcher3/taskbar/TaskbarManagerImpl.java
+@@ -533,7 +533,14 @@
+             // initialized when Taskbar is disabled (i.e. TaskbarActivityContext is null).
+             if (mActivityInteractor instanceof LauncherInteractor l) l.toggleAllApps(true);
+         } else {
+-            taskbar.getControllers().uiController.toggleAllApps(true);
++            TaskbarControllers controllers = taskbar.getControllers();
++            if (controllers.uiController == TaskbarUIController.DEFAULT) {
++                // DEFAULT is a shared static instance: destroying any taskbar nulls its
++                // controllers, so toggle this taskbar's own All Apps directly.
++                controllers.taskbarAllAppsController.toggleSearch();
++            } else {
++                controllers.uiController.toggleAllApps(true);
++            }
+         }
+     }
+ 
