@@ -198,7 +198,7 @@ static size_t deflate_rle(const uint8_t *in, size_t n, uint8_t *out) {
     put_bits(&b, 1, 1); put_bits(&b, 1, 2);
     for (size_t i = 0; i < n;) {
         size_t run = 0;
-        if (i > 0) while (i + run < n && in[i + run] == in[i - 1]) run++;
+        if (i > 0) while (run < 258 && i + run < n && in[i + run] == in[i - 1]) run++;
         if (run >= 258) { put_run(&b, 258); i += 258; }
         else if (run >= 3 && run <= 10) { put_run(&b, (unsigned)run); i += run; }
         else if (run > 10) { put_run(&b, 10); i += 10; }
