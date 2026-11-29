@@ -706,3 +706,9 @@ happened on live133. Instead, on live136 I reloaded hwsim by hand with
   skipped); ~/matonos/vm/live186/target.img boots alone (cmd-installed.txt,
   window + tuned pa). Default music volume 5/15 is quiet (tone peak 190/8000);
   set to 15 for the test. live182/184/185 deleted; one booting image = live186.
+
+## 2026-11-29 19:35 — installed build-186 test pass
+- PASS: playback, capture (peak 6234, no stalls), no crashes at boot, setup applied, Settings Hardware page, MatonOS apps start, store loads F-Droid + Flatpak, search.
+- PASS: store install of Extreme Tux Racer (Flatpak, ~15 min incl. runtime), launches, renders, menu music continuous on host (476/499 loud 10 ms windows).
+- BUG: Launcher3 FATAL NPE at Tux launch: TaskbarUIController.toggleAllApps:250 via TaskbarManagerImpl$AllAppsIntentSender (controllers null). Launcher restarted; all-apps panel popped over the game. Not yet investigated (likely a Super/Meta key or all-apps intent fired while taskbar UI controller not attached).
+- Known: default media volume 5/15 is quiet.
