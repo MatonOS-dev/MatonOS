@@ -68,6 +68,16 @@ public final class SystemComponents {
 
     public static boolean write(Context context, String kind, String flattened) {
         String setting = settingFor(kind);
+        if ("none".equals(flattened)) {
+            try {
+                boolean written = Settings.Secure.putString(context.getContentResolver(), setting, "none");
+                if (!written) throw new IllegalStateException("Could not save Android default selection");
+                return true;
+            } catch (SecurityException | IllegalArgumentException e) {
+                Log.e(TAG, "Secure setting write failed kind=" + kind + " setting=" + setting + " value=none", e);
+                throw e;
+            }
+        }
         String value = flattened == null || flattened.isEmpty() ? null : flattened;
         if (value != null) {
             ComponentName requested = ComponentName.unflattenFromString(value);

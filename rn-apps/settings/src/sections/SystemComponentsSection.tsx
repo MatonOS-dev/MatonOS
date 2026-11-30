@@ -14,9 +14,13 @@ import {
 type Kind = "captions" | "tray";
 type State = { captions: ProviderChoices; tray: ProviderChoices };
 
-const defaults: Record<Kind, { package: string; label: string }> = {
-  captions: { package: "org.matonos.caption", label: copy.defaultCaptionProvider },
-  tray: { package: "org.matonos.tray", label: copy.defaultTrayHost },
+const builtIns: Record<Kind, { package: string; label: string; description: string }> = {
+  captions: { package: "org.matonos.caption", label: copy.matonosCaptionProvider, description: "" },
+  tray: { package: "org.matonos.tray", label: copy.matonosTrayProvider, description: "" },
+};
+const androidDefaults: Record<Kind, { label: string; description: string }> = {
+  captions: { label: copy.androidDefault, description: copy.stockAndroidCaptionDescription },
+  tray: { label: copy.androidDefault, description: copy.noStatusTrayDescription },
 };
 
 function ProviderChoice({
@@ -49,26 +53,32 @@ function ProviderChoicesCard({
   choices: ProviderChoices;
   onSelect: (kind: Kind, component: string) => void;
 }) {
-  const defaultChoice = defaults[kind];
-  const defaultSelected = !choices.current || !choices.candidates.some(
-    (candidate) => candidate.component === choices.current,
-  );
-  const options = choices.candidates.map((candidate) => (
+  const androidChoice = androidDefaults[kind];
+  const builtIn = builtIns[kind];
+  const androidSelected = choices.current === "none";
+  const builtInComponents = choices.candidates
+    .filter((candidate) => candidate.package === builtIn.package)
+    .map((candidate) => candidate.component);
+  const matonosSelected = !choices.current || choices.current === builtIn.package
+    || builtInComponents.includes(choices.current);
+  const candidates = choices.candidates.filter((candidate) => candidate.package !== builtIn.package);
+  const options = candidates.map((candidate) => (
     <ProviderChoice
       key={candidate.component}
       candidate={candidate}
-      selected={choices.current === candidate.component}
+        selected={!androidSelected && !matonosSelected && choices.current === candidate.component}
       onSelect={() => onSelect(kind, candidate.component)}
     />
   ));
   return (
     <SettingsCard title={title}>
       <ModeRow
-        title={defaultChoice.label}
-        description={copy.systemDefaultDescription}
-        selected={defaultSelected}
-        onSelect={() => onSelect(kind, "")}
+        title={androidChoice.label}
+        description={androidChoice.description}
+        selected={androidSelected}
+        onSelect={() => onSelect(kind, "none")}
       />
+      <ModeRow title={builtIn.label} selected={matonosSelected} onSelect={() => onSelect(kind, "")} />
       {options}
     </SettingsCard>
   );
@@ -106,7 +116,7 @@ export function SystemComponentsSection() {
 
   const select = (kind: Kind, component: string) => {
     const candidate = state?.[kind].candidates.find((item) => item.component === component);
-    if (!candidate || candidate.package === defaults[kind].package) {
+    if (component === "none" || !candidate || candidate.package === builtIns[kind].package) {
       void saveSelection(kind, component);
       return;
     }
