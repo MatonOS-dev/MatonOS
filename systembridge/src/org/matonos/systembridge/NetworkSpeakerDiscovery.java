@@ -8,10 +8,12 @@ import android.net.LinkProperties;
 import android.net.NetworkRequest;
 import android.net.nsd.NsdManager;
 import android.net.nsd.NsdServiceInfo;
+import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IBinder;
 import android.os.ServiceManager;
+import android.provider.Settings;
 import android.util.Log;
 import java.net.InetAddress;
 import java.net.Inet6Address;
@@ -48,7 +50,9 @@ final class NetworkSpeakerDiscovery {
             });
         }
     };
+    private final Context context;
     NetworkSpeakerDiscovery(Context context) {
+        this.context = context;
         nsd = context.getSystemService(NsdManager.class);
         connectivity = context.getSystemService(ConnectivityManager.class);
     }
@@ -226,6 +230,8 @@ final class NetworkSpeakerDiscovery {
                 .put(prefix + ".hostname", hostname).put(prefix + ".ifindex", ifindex)
                 .put("node.description", info.getServiceName());
         if (!raop && ifname != null) props.put("snapcast.ifname", ifname).put("local.ifname", ifname);
+        // Receivers that ask before accepting a sender show this name.
+        if (raop) props.put("raop.client.name", deviceName());
         // Snapcast uses no TXT properties. RAOP mapping follows the pinned discover module.
         if (raop) for (Map.Entry<String, byte[]> attr : info.getAttributes().entrySet()) {
             if (attr.getValue() == null) continue;
@@ -249,5 +255,10 @@ final class NetworkSpeakerDiscovery {
             props.put(key, value);
         }
         return props;
+    }
+
+    private String deviceName() {
+        String name = Settings.Global.getString(context.getContentResolver(), Settings.Global.DEVICE_NAME);
+        return name == null || name.isEmpty() ? Build.MODEL : name;
     }
 }
