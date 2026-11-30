@@ -46,7 +46,7 @@ export default function App(): React.JSX.Element {
     if (key === '!') { setExpression(`${expression}!`); return; }
     setExpression(expression + key);
   };
-  const rows = standard.map((row, ri) => <Row key={`row-${ri}`} horizontalArrangement={{ spacedBy: 8 }} verticalAlignment="center">{row.map((key) => key ? <FilledTonalButton key={key} onClick={() => append(key)}>{key}</FilledTonalButton> : null)}</Row>);
+  const rows = standard.map((row, ri) => <KeyRow key={`row-${ri}`} row={row} onPress={append} />);
   const sci = scientific.map((key) => <FilledTonalButton key={key} onClick={() => append(key)}>{key}</FilledTonalButton>);
   const historyItems = history.map((item, i) => <Button key={`${i}-${item.expression}`} onClick={() => setExpression(item.expression)}><Text>{item.expression} = {item.result}</Text></Button>);
   return <Host style={{ flex: 1, width: '100%', height: '100%' }} useViewportSizeMeasurement><StatusBar style="auto"/><Column modifiers={[fillMaxSize(), paddingAll(24)]} verticalArrangement={{ spacedBy: 16 }} horizontalAlignment="start">
@@ -59,4 +59,9 @@ export default function App(): React.JSX.Element {
     <Row modifiers={[fillMaxWidth()]} verticalAlignment="top" horizontalArrangement={{ spacedBy: 16 }}><Column modifiers={[weight(1)]} verticalArrangement={{ spacedBy: 8 }} horizontalAlignment="center">{rows}</Column>{showScientific ? <Column modifiers={[weight(1)]} verticalArrangement={{ spacedBy: 8 }} horizontalAlignment="center"><Row verticalAlignment="center" horizontalArrangement={{ spacedBy: 8 }}>{sci.slice(0, 5)}</Row><Row verticalAlignment="center" horizontalArrangement={{ spacedBy: 8 }}>{sci.slice(5)}</Row></Column> : null}</Row>
     <Text style={{ typography: 'titleMedium' }}>History</Text><ScrollView style={{ width: '100%', maxHeight: 180 }}><Column verticalArrangement={{ spacedBy: 4 }} horizontalAlignment="start">{historyItems}</Column></ScrollView>
   </Column></Host>;
+}
+
+function KeyRow({ row, onPress }: { row: string[]; onPress: (key: string) => void }) {
+  const items = row.map((key) => key ? <FilledTonalButton key={key} onClick={() => onPress(key)}>{key}</FilledTonalButton> : null);
+  return <Row horizontalArrangement={{ spacedBy: 8 }} verticalAlignment="center">{items}</Row>;
 }

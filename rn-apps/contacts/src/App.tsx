@@ -185,18 +185,7 @@ function App(): React.JSX.Element {
     { text: 'Delete', style: 'destructive', onPress: () => { void Contacts.removeContactAsync(contact.id).then(async () => { setSelected(null); await load(); }).catch((error: unknown) => logFailure('Delete contact', error)); } },
   ]);
 
-  const rows = sections.map((section) => (
-    <View key={section.title}>
-      <Text style={styles.section}>{section.title}</Text>
-      {section.people.map((person) => (
-        <Pressable key={person.id} onPress={() => setSelected(person)} style={styles.person}>
-          <Avatar contact={person} />
-          <View style={styles.personBody}><Text style={styles.personName}>{contactName(person)}</Text><Text numberOfLines={1} style={styles.personSub}>{person.phoneNumbers?.[0]?.number ?? person.emails?.[0]?.email ?? 'No details'}</Text></View>
-          {person.isFavorite ? <Text style={styles.star}>★</Text> : null}
-        </Pressable>
-      ))}
-    </View>
-  ));
+  const rows = sections.map((section) => <SectionPeople key={section.title} title={section.title} people={section.people} onSelect={setSelected} />);
 
   const detailRows = selected ? [
     ...(selected.phoneNumbers ?? []).map((item, index) => <DetailRow key={`phone-${index}`} label={item.label ?? 'Phone'} value={item.number ?? ''} onPress={() => void openLink(`tel:${item.number ?? ''}`)} secondAction={() => void openLink(`sms:${item.number ?? ''}`)} />),
@@ -239,6 +228,17 @@ function App(): React.JSX.Element {
         </Modal>
       </View>
   );
+}
+
+function SectionPeople({ title, people, onSelect }: { title: string; people: ExistingContact[]; onSelect: (person: ExistingContact) => void }) {
+  const items = people.map((person) => (
+    <Pressable key={person.id} onPress={() => onSelect(person)} style={styles.person}>
+      <Avatar contact={person} />
+      <View style={styles.personBody}><Text style={styles.personName}>{contactName(person)}</Text><Text numberOfLines={1} style={styles.personSub}>{person.phoneNumbers?.[0]?.number ?? person.emails?.[0]?.email ?? 'No details'}</Text></View>
+      {person.isFavorite ? <Text style={styles.star}>★</Text> : null}
+    </Pressable>
+  ));
+  return <View><Text style={styles.section}>{title}</Text>{items}</View>;
 }
 
 function ContactsHeader({ onAdd }: { onAdd: () => void }): React.JSX.Element {
