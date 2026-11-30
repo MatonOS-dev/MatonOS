@@ -16,6 +16,7 @@
 #include <spa/param/video/raw-utils.h>
 #include <spa/param/video/mjpg-utils.h>
 #include <spa/buffer/meta.h>
+#include <spa/param/buffers.h>
 #define ERROR(...) __android_log_print(ANDROID_LOG_ERROR, "MatonPipeWireCamera", __VA_ARGS__)
 struct node {
     struct node *next;
@@ -373,10 +374,15 @@ int pwcam_configure(struct pwcam_handle *h, uint32_t width, uint32_t height, dou
         info.info.raw.size = SPA_RECTANGLE(width, height);
         info.info.raw.framerate = SPA_FRACTION(mode->fps_num, mode->fps_denom);
     }
-    const struct spa_pod *pod = spa_format_video_build(&builder, SPA_PARAM_EnumFormat, &info);
+    const struct spa_pod *params[2];
+    params[0] = spa_format_video_build(&builder, SPA_PARAM_EnumFormat, &info);
+    /* Without a dataType the V4L2 node hands out MemPtr buffers, which do not cross
+     * processes ("error use input buffers: -22"). Ask for fd-backed memory. */
+    params[1] = spa_pod_builder_add_object(&builder, SPA_TYPE_OBJECT_ParamBuffers, SPA_PARAM_Buffers,
+        SPA_PARAM_BUFFERS_dataType, SPA_POD_CHOICE_FLAGS_Int((1 << SPA_DATA_DmaBuf) | (1 << SPA_DATA_MemFd)));
     pthread_mutex_lock(&h->mutex); h->stopped = false; pthread_mutex_unlock(&h->mutex);
     res = pw_stream_connect(h->stream, PW_DIRECTION_INPUT, h->global,
-        PW_STREAM_FLAG_AUTOCONNECT | PW_STREAM_FLAG_MAP_BUFFERS | PW_STREAM_FLAG_DONT_RECONNECT, &pod, 1);
+        PW_STREAM_FLAG_AUTOCONNECT | PW_STREAM_FLAG_MAP_BUFFERS | PW_STREAM_FLAG_DONT_RECONNECT, params, 2);
     if (res < 0) goto fail;
     pw_thread_loop_unlock(loop); return 0;
 fail:
