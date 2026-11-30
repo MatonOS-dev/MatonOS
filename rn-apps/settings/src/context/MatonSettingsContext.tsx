@@ -13,6 +13,7 @@ type SystemInfo = {
   device: string;
   model: string;
   sdk: number;
+  updateId: number;
 };
 type MatonSettingsContextValue = { live: boolean; system: SystemInfo | null };
 const MatonSettingsContext = createContext<MatonSettingsContextValue>({

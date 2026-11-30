@@ -148,6 +148,10 @@ export async function checkForUpdate(
   androidVersion: string,
 ): Promise<UpdateCheck> {
   const addons = await installedAddons();
+  const { updateId } = await MatonOS.getSystemInfo();
+  if (!Number.isSafeInteger(updateId) || updateId <= 0) {
+    throw fail("Check for updates", `Installed update ID is invalid: ${updateId}`);
+  }
   const response = await postJson<{
     available: boolean;
     reason?: string;
@@ -157,6 +161,7 @@ export async function checkForUpdate(
     signature_url?: string;
     files?: UpdateFile[];
   }>("/api/update/check", {
+    update_id: updateId,
     channel: CHANNEL,
     base_android: installedBase(androidVersion),
     addon_list: addons,

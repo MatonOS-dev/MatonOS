@@ -98,7 +98,9 @@ class MatonOSExpoModule : Module() {
     }
     AsyncFunction("getSystemInfo") {
       mapOf("version" to Build.VERSION.RELEASE, "build" to Build.DISPLAY,
-        "device" to Build.DEVICE, "model" to Build.MODEL, "sdk" to Build.VERSION.SDK_INT)
+        "device" to Build.DEVICE, "model" to Build.MODEL, "sdk" to Build.VERSION.SDK_INT,
+        // OTA update_id = ro.build.date.utc (tools/ota-publish.py); Build.TIME is that value in ms.
+        "updateId" to Build.TIME / 1000)
     }
     AsyncFunction("isDeveloperOptionsEnabled") {
       requireNotNull(appContext.reactContext)

@@ -35,6 +35,7 @@ type MatonOSClientModule = NativeEvents<EventMap> & {
     device: string;
     model: string;
     sdk: number;
+    updateId: number;
   }>;
   isDeveloperOptionsEnabled(): Promise<boolean>;
   enableDeveloperOptions(): Promise<boolean>;
