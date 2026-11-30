@@ -224,7 +224,7 @@ function MonitorCard({
 }
 
 /** Display controls; Hardware renders them as its first cards. */
-export function DisplayCards() {
+export function DisplayCards({ renderer }: { renderer: string }) {
   const colors = useMaterialColors();
   const [state, setState] = useState<DisplayState | null>(null);
   const [message, setMessage] = useState("");
@@ -279,20 +279,21 @@ export function DisplayCards() {
     />
   ));
   const mirror = hasExternal ? (
-    <SettingsCard title={copy.displayMultiple}>
-      <ToggleRow
-        title={copy.displayMirror}
-        supporting={copy.displayMirrorHint}
-        value={state?.mirror ?? false}
-        onChange={(value) => void call("set_mirror", { mirror: value })}
-      />
-    </SettingsCard>
+    <ToggleRow
+      title={copy.displayMirror}
+      supporting={copy.displayMirrorHint}
+      value={state?.mirror ?? false}
+      onChange={(value) => void call("set_mirror", { mirror: value })}
+    />
   ) : null;
   const note = message ? <Text color={colors.onSurfaceVariant}>{message}</Text> : null;
 
   return (
     <>
-      {mirror}
+      <SettingsCard title={copy.display}>
+        <StatusRow label={copy.graphicsRenderer} value={renderer} />
+        {mirror}
+      </SettingsCard>
       {cards}
       {note}
     </>

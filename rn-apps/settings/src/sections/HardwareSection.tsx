@@ -215,7 +215,7 @@ export function HardwareSection() {
         verticalArrangement={{ spacedBy: 16 }}
         horizontalAlignment="start"
       >
-        <DisplayCards />
+        <DisplayCards renderer={graphicsStatus} />
         <SettingsCard title={copy.battery}>
           <StatusRow label={copy.status} value={batteryStatus} />
           <StatusRow label={copy.power} value={powerStatus} />
@@ -226,10 +226,9 @@ export function HardwareSection() {
           <StatusRow label={copy.bluetooth} value={bluetoothStatus} />
           {bluetoothDeviceRows}
         </SettingsCard>
-        <SettingsCard title={copy.audioGraphics}>
+        <SettingsCard title={copy.audio}>
           <StatusRow label={copy.audioOutput} value={audioStatus} />
           {audioDeviceRows}
-          <StatusRow label={copy.graphicsRenderer} value={graphicsStatus} />
         </SettingsCard>
         <SettingsCard title={copy.camera}>
           <StatusRow label={copy.connectedCameras} value={cameraCount} />
