@@ -50,14 +50,16 @@ function dateText(date?: Contacts.Date): string {
 
 function parseDate(value: string): Contacts.Date | undefined {
   if (!value.trim()) return undefined;
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
-  if (!match) throw new Error(`Birthday must use YYYY-MM-DD: ${value}`);
-  const year = Number(match[1]);
-  const month = Number(match[2]) - 1;
-  const day = Number(match[3]);
-  const check = new Date(year, month, day);
-  if (check.getFullYear() !== year || check.getMonth() !== month || check.getDate() !== day) throw new Error(`Invalid birthday: ${value}`);
-  return { year, month, day };
+  const fullDate = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+  const monthDay = /^(\d{2})-(\d{2})$/.exec(value.trim());
+  if (!fullDate && !monthDay) throw new Error(`Birthday must use YYYY-MM-DD or MM-DD: ${value}`);
+  const year = fullDate ? Number(fullDate[1]) : undefined;
+  const month = Number(fullDate?.[2] ?? monthDay?.[1]) - 1;
+  const day = Number(fullDate?.[3] ?? monthDay?.[2]);
+  const validationYear = year ?? 2000;
+  const check = new Date(validationYear, month, day);
+  if (check.getFullYear() !== validationYear || check.getMonth() !== month || check.getDate() !== day) throw new Error(`Invalid birthday: ${value}`);
+  return { ...(year ? { year } : {}), month, day };
 }
 
 function App(): React.JSX.Element {
@@ -232,7 +234,7 @@ function App(): React.JSX.Element {
 
         <Modal visible={editing} animationType="slide" onRequestClose={() => setEditing(false)}>
           <View style={styles.modalScreen}><View style={styles.modalTop}><Pressable onPress={() => setEditing(false)}><Text style={styles.cancel}>Cancel</Text></Pressable><Text style={styles.formTitle}>{draft === emptyDraft ? 'New contact' : selected ? 'Edit contact' : 'New contact'}</Text><Pressable disabled={busy} onPress={() => void save()}><Text style={styles.save}>{busy ? 'Saving…' : 'Save'}</Text></Pressable></View>
-            <ScrollView contentContainerStyle={styles.form}>{field('Name', draft.name, 'name')}{field('Phone numbers (comma separated)', draft.phone, 'phone')}{field('Email addresses (comma separated)', draft.email, 'email')}{field('Address', draft.address, 'address', true)}{field('Birthday (YYYY-MM-DD)', draft.birthday, 'birthday')}{field('Notes', draft.note, 'note', true)}</ScrollView>
+                <ScrollView contentContainerStyle={styles.form}>{field('Name', draft.name, 'name')}{field('Phone numbers (comma separated)', draft.phone, 'phone')}{field('Email addresses (comma separated)', draft.email, 'email')}{field('Address', draft.address, 'address', true)}{field('Birthday (YYYY-MM-DD or MM-DD)', draft.birthday, 'birthday')}{field('Notes', draft.note, 'note', true)}</ScrollView>
           </View>
         </Modal>
       </View>
