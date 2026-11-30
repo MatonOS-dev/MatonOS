@@ -140,6 +140,13 @@ export function HardwareSection() {
     setDefaultOutput(id);
     Hardware.setDefaultAudioOutput(id).catch((error) => console.error(`default audio output save failed id=${id}`, error));
   };
+  // A speaker that isn't accepting audio is only contacted again when picked here (or when it re-announces).
+  const chooseSpeaker = (id: string) => {
+    chooseOutput(id);
+    MatonOS.call("hardware", "network_speaker_retry").then((result) => {
+      if (!result.available) console.error(`network speaker retry unavailable: ${result.reason}`);
+    }).catch((error) => console.error(`network speaker retry failed id=${id}`, error));
+  };
   const audioDeviceRows = audioDevices.map((device) => (
     <Row key={device.id} modifiers={[fillMaxWidth()]} verticalAlignment="center">
       <RadioButton
@@ -164,7 +171,7 @@ export function HardwareSection() {
       <Row key={speaker.id} modifiers={[fillMaxWidth()]} verticalAlignment="center">
         <RadioButton
           selected={speaker.id === defaultOutput}
-          onClick={() => chooseOutput(speaker.id)}
+          onClick={() => chooseSpeaker(speaker.id)}
           colors={{ selectedColor: colors.primary, unselectedColor: colors.outline }}
         />
         <Column modifiers={[weight(1)]} verticalArrangement={{ spacedBy: 6 }}>

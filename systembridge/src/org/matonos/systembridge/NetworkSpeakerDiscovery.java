@@ -58,7 +58,12 @@ final class NetworkSpeakerDiscovery {
         nsd = context.getSystemService(NsdManager.class);
         connectivity = context.getSystemService(ConnectivityManager.class);
     }
+    /** The running instance, for the hardware channel's retry command. */
+    static volatile NetworkSpeakerDiscovery active;
+    /** Bumped when the user picks a speaker again; the loader retries a failed sink once per bump. */
+    private long attempt;
     void start() {
+        active = this;
         thread.start();
         handler = new Handler(thread.getLooper());
         handler.post(() -> {
@@ -193,7 +198,10 @@ final class NetworkSpeakerDiscovery {
         }
         for (String old : published.keySet()) if (!desired.containsKey(old)) sendRemove(old);
         // Replay repairs restarts; duplicates across service types/networks share a sink id.
-        for (JSONObject props : desired.values()) send("network_upsert", props);
+        for (JSONObject props : desired.values()) {
+            try { send("network_upsert", new JSONObject(props.toString()).put("_attempt", Long.toString(attempt))); }
+            catch (JSONException e) { Log.e(TAG, "upsert serialization failed id=" + props.optString("id"), e); }
+        }
         if (channel != null) { published.clear(); published.putAll(desired); }
         JSONArray list = new JSONArray();
         for (JSONObject props : discoveredById.values()) {
@@ -207,6 +215,8 @@ final class NetworkSpeakerDiscovery {
     }
     /** Re-evaluates which speaker gets a sink after the chosen output changes. */
     void refresh() { if (handler != null) handler.post(this::publish); }
+    /** The user picked a speaker in Settings: give a failed one another try. */
+    void retry() { if (handler != null) handler.post(() -> { attempt++; publish(); }); }
     /** Discovered speakers as [{id, name}], for Settings; includes ones apps can't see yet. */
     static volatile String discovered = "[]";
 
