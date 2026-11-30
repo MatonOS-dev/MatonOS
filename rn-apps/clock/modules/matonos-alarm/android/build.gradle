@@ -1,4 +1,4 @@
 plugins { id 'com.android.library'; id 'expo-module-gradle-plugin' }
 group = 'org.matonos.clock'
 version = '1.0.0'
-android { namespace 'org.matonos.clock'; defaultConfig { minSdk 32 } }
+android { namespace 'org.matonos.clock.nativealarm'; defaultConfig { minSdk 32; versionCode 1; versionName '1.0.0' } }

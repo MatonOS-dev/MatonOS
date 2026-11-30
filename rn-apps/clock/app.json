@@ -17,6 +17,7 @@
       ]
     },
     "plugins": [
+      "./plugins/withMatonClock",
       "expo-splash-screen",
       "expo-router",
       "expo-status-bar"

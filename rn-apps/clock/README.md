@@ -19,10 +19,11 @@ same receiver and activity path. No third-party Java libraries are used.
 - `npx tsc --noEmit`
 - `npx eslint src app --max-warnings=0`
 - `npx expo prebuild --platform android --no-install`
-- `cd android && ./gradlew :app:assembleRelease` (not completed here: no Android SDK location is configured; Gradle stops with “SDK location not found”).
+- `ANDROID_HOME=/home/hanro50/Android/Sdk ./android/gradlew -p android :app:assembleRelease`
 
-The Expo-generated `android/` directory is gitignored and was removed after
-prebuild/Gradle verification. Fresh-image runtime
+The release APK build succeeded, including compilation of the local Kotlin
+alarm module. The Expo-generated `android/` directory was removed after
+verification. Fresh-image runtime
 verification is still required for reliable alarm delivery, full-screen intent
 behavior, notification permission handling, boot restoration, timezone changes,
 and timer expiration while the app is closed.
