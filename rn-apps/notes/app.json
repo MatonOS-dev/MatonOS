@@ -8,10 +8,18 @@
     "newArchEnabled": true,
     "android": {
       "package": "org.matonos.notes",
-      "versionCode": 1
+      "versionCode": 1,
+      "intentFilters": [
+        { "action": "VIEW", "category": ["DEFAULT", "BROWSABLE"], "data": [{ "mimeType": "text/*" }] },
+        { "action": "VIEW", "category": ["DEFAULT", "BROWSABLE"], "data": [{ "mimeType": "application/json" }, { "mimeType": "application/xml" }, { "mimeType": "application/x-sh" }] },
+        { "action": "EDIT", "category": ["DEFAULT", "BROWSABLE"], "data": [{ "mimeType": "text/*" }] },
+        { "action": "VIEW", "category": ["DEFAULT", "BROWSABLE"], "data": [{ "mimeType": "application/pdf" }] },
+        { "action": "EDIT", "category": ["DEFAULT", "BROWSABLE"], "data": [{ "mimeType": "text/plain" }, { "mimeType": "text/markdown" }, { "mimeType": "text/csv" }, { "mimeType": "application/json" }, { "mimeType": "application/xml" }, { "mimeType": "text/xml" }, { "mimeType": "application/x-sh" }, { "mimeType": "text/x-log" }] }
+      ]
     },
-    "plugins": ["expo-splash-screen", "expo-router", "expo-status-bar"],
+    "plugins": ["expo-splash-screen", "expo-router", "expo-status-bar", "expo-document-picker"],
     "experiments": { "autolinkingModuleResolution": true },
-    "scheme": "matonos-notes"
+    "scheme": "matonos-notes",
+    "autolinking": { "nativeModulesDir": "./modules" }
   }
 }

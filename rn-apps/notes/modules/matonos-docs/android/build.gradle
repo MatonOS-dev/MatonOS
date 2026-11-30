@@ -1,0 +1,12 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'org.matonos.docs'
+version = '1.0.0'
+
+android {
+  namespace 'org.matonos.docs'
+  defaultConfig { minSdk 24; versionCode 1; versionName '1.0.0' }
+}
