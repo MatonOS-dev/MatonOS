@@ -113,6 +113,17 @@ android_app_import {
 }
 
 android_app_import {
+    name: "MatonClock",
+    optional_uses_libs: [
+        "androidx.window.extensions",
+        "androidx.window.sidecar",
+    ],
+    apk: "apps-built/Clock.apk",
+    product_specific: true,
+    preprocessed: true,
+}
+
+android_app_import {
     name: "MatonContacts",
     optional_uses_libs: [
         "androidx.window.extensions",
