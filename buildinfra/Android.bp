@@ -79,6 +79,17 @@ android_app_import {
     preprocessed: true,
 }
 
+android_app_import {
+    name: "MatonContacts",
+    optional_uses_libs: [
+        "androidx.window.extensions",
+        "androidx.window.sidecar",
+    ],
+    apk: "apps-built/Contacts.apk",
+    product_specific: true,
+    preprocessed: true,
+}
+
 prebuilt_etc {
     name: "privapp-permissions-com.android.launcher3",
     src: "privapp-permissions/privapp-permissions-com.android.launcher3.xml",
