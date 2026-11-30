@@ -8,6 +8,7 @@ import android.content.Intent;
 import android.content.ServiceConnection;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
+import android.database.ContentObserver;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.PixelFormat;
@@ -57,10 +58,26 @@ final class CaptionProviderController implements DesktopCaptionFactory {
     private final Map<Integer, Binding> mBindings = new ConcurrentHashMap<>();
     // Tasks waiting for fallbackAndReconnect; unbindCaption cancels a pending retry.
     private final java.util.Set<Integer> mReconnecting = ConcurrentHashMap.newKeySet();
+    // Every task Shell gave a caption slot, provider-backed or stock, so a settings change can
+    // rebind open windows instead of waiting for their next relayout.
+    private final Map<Integer, TaskSlot> mTasks = new ConcurrentHashMap<>();
 
     CaptionProviderController(Context context, Handler shellMainHandler) {
         mContext = context;
         mHandler = shellMainHandler;
+        mContext.getContentResolver().registerContentObserver(
+                Settings.Secure.getUriFor(SETTING_PROVIDER), false,
+                new ContentObserver(mHandler) {
+                    @Override public void onChange(boolean selfChange) { rebindAll(); }
+                }, UserHandle.USER_ALL);
+    }
+
+    /** Main thread: re-applies the caption setting to every open window. */
+    private void rebindAll() {
+        Log.i(TAG, "Caption provider setting changed; rebinding " + mTasks.size() + " windows");
+        for (TaskSlot t : mTasks.values()) {
+            bindInternal(t.context, t.slot, t.taskInfo, t.actions, t.width, t.height);
+        }
     }
 
     @Override
@@ -82,20 +99,26 @@ final class CaptionProviderController implements DesktopCaptionFactory {
     @Override
     public void bindCaption(Context context, ViewGroup slot, RunningTaskInfo taskInfo,
             WindowDecorationActions actions, int widthPx, int heightPx) {
+        bindInternal(context, slot, taskInfo, actions, widthPx, heightPx);
+        mTasks.put(taskInfo.taskId, new TaskSlot(context, slot, taskInfo, actions, widthPx, heightPx));
+    }
+
+    private void bindInternal(Context context, ViewGroup slot, RunningTaskInfo taskInfo,
+            WindowDecorationActions actions, int widthPx, int heightPx) {
         Binding binding = mBindings.get(taskInfo.taskId);
         if (isStockCaption(context, taskInfo.userId)) {
             // "Android default": no provider, the stock Shell caption shows.
-            if (binding != null) unbindCaption(taskInfo.taskId);
+            if (binding != null) releaseCaption(taskInfo.taskId);
             return;
         }
         ComponentName desired = selectedComponent(context, taskInfo.userId);
         // Compare with what was selected, not with the fallback a broken selection fell back to.
         if (binding != null && !java.util.Objects.equals(binding.selectedComponent, desired)) {
-            unbindCaption(taskInfo.taskId);
+            releaseCaption(taskInfo.taskId);
             binding = null;
         }
         if (binding == null || binding.slot != slot) {
-            if (binding != null) unbindCaption(taskInfo.taskId);
+            if (binding != null) releaseCaption(taskInfo.taskId);
             binding = new Binding(context, slot, taskInfo, actions);
             mBindings.put(taskInfo.taskId, binding);
             slot.removeAllViews();
@@ -133,6 +156,11 @@ final class CaptionProviderController implements DesktopCaptionFactory {
 
     @Override
     public void unbindCaption(int taskId) {
+        mTasks.remove(taskId);
+        releaseCaption(taskId);
+    }
+
+    private void releaseCaption(int taskId) {
         mReconnecting.remove(taskId);
         Binding binding = mBindings.remove(taskId);
         if (binding == null) return;
@@ -495,6 +523,9 @@ final class CaptionProviderController implements DesktopCaptionFactory {
         View view = id == 0 ? null : root.findViewById(id);
         if (view != null) view.setVisibility(visible ? View.VISIBLE : View.GONE);
     }
+
+    private record TaskSlot(Context context, ViewGroup slot, RunningTaskInfo taskInfo,
+            WindowDecorationActions actions, int width, int height) {}
 
     private static final class Binding {
         final Context context;
