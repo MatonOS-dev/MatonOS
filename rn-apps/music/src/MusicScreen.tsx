@@ -71,6 +71,16 @@ export function MusicScreen() {
     const primary = groupRows ? groupTitle(item, tab) : item.title;
     const secondary = groupRows ? (tab === "Albums" ? item.artist : item.album) : `${item.artist} · ${item.album}`;
     const tap = () => groupRows ? setGroup(groupKey(item, tab)) : music.playQueue(entries, entries.findIndex((song) => song.id === item.id));
+    if (groupRows && tab === "Albums") {
+      return <Pressable onPress={tap} style={{ width: "50%", paddingHorizontal: 12, paddingVertical: 10, gap: 8 }}>
+        {item.artwork ? <Image source={{ uri: item.artwork }} style={{ width: "100%", aspectRatio: 1, borderRadius: 16 }} /> :
+          <View style={{ width: "100%", aspectRatio: 1, borderRadius: 16, backgroundColor: rowBackground, alignItems: "center", justifyContent: "center" }}>
+            <MusicText style={{ fontSize: 48 }}>◉</MusicText>
+          </View>}
+        <MusicText style={{ fontSize: 16, fontWeight: "500" }}>{primary}</MusicText>
+        <MusicText style={{ color: colors.onSurfaceVariant }}>{secondary}</MusicText>
+      </Pressable>;
+    }
     return <Pressable onPress={tap} style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 20, paddingVertical: 11, gap: 14 }}>
       {item.artwork ? <Image source={{ uri: item.artwork }} style={{ width: 48, height: 48, borderRadius: 12 }} /> :
         <View style={{ width: 48, height: 48, borderRadius: 12, backgroundColor: rowBackground, alignItems: "center", justifyContent: "center" }}>
@@ -110,7 +120,7 @@ export function MusicScreen() {
       <MusicText style={{ textAlign: "center", color: colors.onSurfaceVariant }}>Repeat: {music.repeat}</MusicText>
     </View>
   </View> : null;
-  const content = music.permission === false ? null : <FlatList data={entries} keyExtractor={(item) => item.id} renderItem={renderItem} ListHeaderComponent={header} contentContainerStyle={{ paddingBottom: music.current ? 98 : 18 }} />;
+  const content = music.permission === false ? null : <FlatList data={entries} key={groupRows && tab === "Albums" ? "album-grid" : "music-list"} numColumns={groupRows && tab === "Albums" ? 2 : 1} keyExtractor={(item) => item.id} renderItem={renderItem} ListHeaderComponent={header} contentContainerStyle={{ paddingBottom: music.current ? 98 : 18 }} />;
   return <SafeAreaView style={{ flex: 1, backgroundColor: background }}>
     {content}
     {music.permission === false ? header : null}
