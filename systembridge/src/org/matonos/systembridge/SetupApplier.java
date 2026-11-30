@@ -159,9 +159,12 @@ final class SetupApplier {
                 Context userContext = context.createContextAsUser(UserHandle.SYSTEM, 0);
                 PackageManager manager = userContext.getPackageManager();
                 if (manager == null) throw new IllegalStateException("PackageManager unavailable for user 0");
-                manager.setApplicationEnabledSetting("org.matonos.linux",
-                        PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER, 0);
-                Log.i(TAG, "Disabled org.matonos.linux for user 0 from setup.services.linux");
+                // The tray only shows Linux apps' status icons; without Linux it has no use.
+                for (String pkg : new String[] {"org.matonos.linux", "org.matonos.tray"}) {
+                    manager.setApplicationEnabledSetting(pkg,
+                            PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER, 0);
+                    Log.i(TAG, "Disabled " + pkg + " for user 0 from setup.services.linux");
+                }
             }
         });
 
