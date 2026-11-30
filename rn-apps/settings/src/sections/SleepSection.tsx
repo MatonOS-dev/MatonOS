@@ -1,7 +1,6 @@
 import { useCallback, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import {
-  Column,
   Row,
   Slider,
   Text,
@@ -12,7 +11,6 @@ import { MatonOS } from "../bridge/MatonOS";
 import {
   ActionButton,
   ModeRow,
-  SectionHeader,
   SettingsCard,
   StatusRow,
   ToggleRow,
@@ -33,7 +31,7 @@ function parse<T>(value: string): T | null {
   }
 }
 
-export function SleepSection() {
+export function SleepCard() {
   const colors = useMaterialColors();
   const [sleepState, setSleepState] = useState<SleepState | null>(null);
   const [timeout, setTimeoutValue] = useState(0);
@@ -96,15 +94,13 @@ export function SleepSection() {
       ? copy.never
       : `${numberFormat.format(Math.round(timeout / 60))} ${copy.minutes}`;
 
+  const heading = (title: string) => (
+    <Text style={{ typography: "titleSmall" }} color={colors.onSurface}>{title}</Text>
+  );
+
   return (
-    <>
-      <SectionHeader title={copy.sleep} summary={copy.powerIdle} />
-      <Column
-        modifiers={[fillMaxWidth()]}
-        verticalArrangement={{ spacedBy: 16 }}
-        horizontalAlignment="start"
-      >
-        <SettingsCard title={copy.sleepService}>
+    <SettingsCard title={copy.suspendAndPowerSavings}>
+          {heading(copy.sleepService)}
           <StatusRow
             label={copy.service}
             value={sleepState ? copy.connected : copy.unavailable}
@@ -117,8 +113,7 @@ export function SleepSection() {
             variant="text"
             onClick={() => void refreshSleep()}
           />
-        </SettingsCard>
-        <SettingsCard title={copy.idleTimeout}>
+          {heading(copy.idleTimeout)}
           <ToggleRow
             title={copy.sleepWhenIdle}
             supporting={copy.keepAwake}
@@ -159,8 +154,7 @@ export function SleepSection() {
             enabled={!!sleepState}
             onClick={() => void setIdleTimeout()}
           />
-        </SettingsCard>
-        <SettingsCard title={copy.sleepMode}>
+          {heading(copy.sleepMode)}
           <ModeRow
             title={copy.automatic}
             description={copy.automaticDescription}
@@ -179,7 +173,6 @@ export function SleepSection() {
             selected={sleepMode === "hibernate"}
             onSelect={() => void setMode("hibernate")}
           />
-        </SettingsCard>
         {message ? (
           <Text
             style={{ typography: "bodyMedium" }}
@@ -188,7 +181,6 @@ export function SleepSection() {
             {message}
           </Text>
         ) : null}
-      </Column>
-    </>
+    </SettingsCard>
   );
 }

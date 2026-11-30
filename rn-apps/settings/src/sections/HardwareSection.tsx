@@ -11,6 +11,7 @@ import {
   SettingsCard,
   StatusRow,
 } from "../components/SettingsUI";
+import { SleepCard } from "./SleepSection";
 import { copy, numberFormat } from "../strings";
 
 type RadioDevice = {
@@ -232,9 +233,7 @@ export function HardwareSection() {
           <StatusRow label={copy.connectedCameras} value={cameraCount} />
           <ActionButton label="Configure cameras" variant="text" onClick={() => router.push("/cameras")} />
         </SettingsCard>
-        <SettingsCard title={copy.sleep}>
-          <ActionButton label={copy.suspendAndPowerSavings} variant="text" onClick={() => router.push("/sleep")} />
-        </SettingsCard>
+        <SleepCard />
         <ActionButton
           label={copy.refreshHardware}
           variant="text"
