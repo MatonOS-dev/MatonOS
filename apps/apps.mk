@@ -33,3 +33,4 @@ PRODUCT_PACKAGES += MatonFdroidSource
 PRODUCT_PACKAGES += MatonMusic
 PRODUCT_PACKAGES += MatonContacts
 PRODUCT_PACKAGES += MatonNotes
+PRODUCT_PACKAGES += MatonTerminal

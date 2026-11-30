@@ -157,3 +157,14 @@ android_app_import {
     preprocessed: true,
 }
 
+
+android_app_import {
+    name: "MatonTerminal",
+    optional_uses_libs: [
+        "androidx.window.extensions",
+        "androidx.window.sidecar",
+    ],
+    apk: "apps-built/Terminal.apk",
+    product_specific: true,
+    preprocessed: true,
+}
