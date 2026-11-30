@@ -778,3 +778,18 @@ happened on live133. Instead, on live136 I reloaded hwsim by hand with
 - Store (software-centre 50a7948, bc3b861, 76c2036, 97c7c22): readable permissions, no stale reselect, optimistic "updated", Compose scrolling, ratings parallel to details. F-Droid source d44134b: details use loaded index (install still revalidates), single-package signer lookup. User: "a lot better". Built on host (user-approved for store apps; needs MATON_AOSP_ROOT and recursive submodule init of rn-apps/flathub + store-sources/fdroid).
 - Build 190 stopped by user request; build 191 (dt 5e96b601) started 16:05 on server, survived host crash 16:33. Host VM down: after 191, recreate macvtap + start live VM, install 191.
 - Next: AirPlay password prompt on select; WebView details only if scroll still poor.
+
+## 2026-11-30 night — 191 on VM, build 192
+- 191 installed on VM (~/matonos/vm/live191, cmd-lan.txt, macvtap0 → /dev/tap4). After host reboot: chown webcam
+  /dev/bus/usb/001/002, hot-add via mon.sock `device_add usb-host,...,vendorid=0x046d,productid=0x081b`.
+- Camera provider aborted "gralloc-mapper is missing": sepolicy 7d3c72d8 hal_client_domain(hal_camera_default, hal_graphics_allocator).
+- AirPlay no auto-connect (5f91e017): bridge sends network_upsert only for the Settings-chosen speaker; others listed only.
+  Bridge is persistent → not adb-updatable; ships in 192.
+- Subsystem b5fd37b2: verified badge added once (cached rows grew a tick per tap).
+- Store e66d080 screenshots = RN horizontal ScrollView (user confirmed); next commit: Installed/Updates show Loading until first fetch.
+- Known: Flatpak installs in parallel fill 14 G /data (Firefox op ~3.7 G temp) → ENOSPC; consider one-at-a-time queue.
+  Details page fails whole when `--sizes` can't reach Flathub; should drop size only + short error.
+  "Software centre not responding" = input focus never granted (WM focused, InputDispatcher FocusRequests empty) during
+  Flatpak install; focus sampler log in job tmp focus.log. VM eth1 lost DHCP (only slirp eth0 active) — renew before AirPlay test.
+- Build 192 started 18:16 (dt aa018e53, sub b5fd37b2). Delete live189 once 191/192 confirmed.
+- Installer UX feedback in memory installer-ux-feedback.md (restyle wifi/drive/password/sign-in, drop first drive screen, confirm scroll hint).
