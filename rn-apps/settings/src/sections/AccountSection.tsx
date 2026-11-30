@@ -4,7 +4,7 @@ import { Button, Column, OutlinedTextField, Row, Text, useMaterialColors, useNat
 import { fillMaxWidth, paddingAll, weight } from "@expo/ui/jetpack-compose/modifiers";
 import { useLocalSearchParams } from "expo-router";
 import { MatonOS } from "../bridge/MatonOS";
-import { SettingsCard } from "../components/SettingsUI";
+import { ActionButton, SettingsCard } from "../components/SettingsUI";
 
 const API = "https://maton.hanro50.net.za/api";
 type Account = { username:string; email:string; verified:boolean };
@@ -160,7 +160,7 @@ export function AccountSection() {
     <Button enabled={!busy} onClick={() => revoke(device)}><Text>Remove</Text></Button>
   </Row>);
 
-  const field = (value:ReturnType<typeof useField>, label:string, secret=false) => <OutlinedTextField value={value.state} onValueChange={value.set} singleLine visualTransformation={secret ? "password" : "none"}>
+  const field = (value:ReturnType<typeof useField>, label:string, secret=false) => <OutlinedTextField modifiers={[fillMaxWidth()]} value={value.state} onValueChange={value.set} singleLine visualTransformation={secret ? "password" : "none"}>
     <OutlinedTextField.Label><Text>{label}</Text></OutlinedTextField.Label>
   </OutlinedTextField>;
 
@@ -198,21 +198,37 @@ export function AccountSection() {
       <Button enabled={!busy} onClick={() => void MatonOS.accountCancel()}><Text>Deny</Text></Button>
     </SettingsCard>
   </Column>;
+
+  const showUsername = mode === "register" || mode === "signin";
+  const showEmail = mode === "register" || mode === "forgot";
+  const showPassword = mode === "register" || mode === "signin";
+  const showResetFields = mode === "reset";
+  const primaryLabel = mode === "signin" ? "Sign in" : mode === "register" ? "Create account" : mode === "forgot" ? "Send reset instructions" : "Set new password";
+  const primarySubmit = mode === "signin" || mode === "register"
+    ? submitAccount
+    : mode === "forgot" ? requestReset : confirmReset;
+  const usernameField = showUsername ? field(username, "Username") : null;
+  const emailField = showEmail ? field(email, "E-mail") : null;
+  const passwordField = showPassword ? field(password, "Password", true) : null;
+  const resetFields = showResetFields ? <>{field(resetToken, "E-mail reset token")}{field(nextPassword, "New password", true)}</> : null;
+  const secondaryActions = mode === "signin" ? (
+    <>
+      <ActionButton label="Create account" variant="text" onClick={() => { setMode("register"); setMessage(""); }} />
+      <ActionButton label="Forgot password?" variant="text" onClick={() => { setMode("forgot"); setMessage(""); }} />
+    </>
+  ) : mode !== "reset" && mode !== "signin" ? (
+    <ActionButton label="Back to sign in" variant="text" onClick={() => { setMode("signin"); setMessage(""); }} />
+  ) : null;
+
   return <Column verticalArrangement={{spacedBy:14}}>
-    <Text style={{typography:"headlineMedium"}}>MatonOS account</Text>
     <SettingsCard title={title}>
-      {mode === "register" || mode === "signin" ? field(username,"Username") : null}
-      {mode === "register" || mode === "forgot" ? field(email,"E-mail") : null}
-      {mode === "register" || mode === "signin" ? field(password,"Password",true) : null}
-      {mode === "reset" ? field(resetToken,"E-mail reset token") : null}
-      {mode === "reset" ? field(nextPassword,"New password",true) : null}
-      <Row horizontalArrangement={{spacedBy:8}} verticalAlignment="center">
-        {mode === "signin" || mode === "register" ? <Button enabled={!busy} onClick={() => void submitAccount()}><Text>{busy ? "Please wait…" : mode === "register" ? "Create account" : "Sign in"}</Text></Button> : null}
-        {mode === "forgot" ? <Button enabled={!busy} onClick={() => void requestReset()}><Text>Send reset instructions</Text></Button> : null}
-        {mode === "reset" ? <Button enabled={!busy} onClick={() => void confirmReset()}><Text>Set new password</Text></Button> : null}
-        {mode === "signin" ? <Button onClick={() => { setMode("register"); setMessage(""); }}><Text>Create account</Text></Button> : null}
-        {mode === "signin" ? <Button onClick={() => { setMode("forgot"); setMessage(""); }}><Text>Forgot password?</Text></Button> : null}
-        {mode !== "signin" ? <Button onClick={() => { setMode("signin"); setMessage(""); }}><Text>Back to sign in</Text></Button> : null}
+      {usernameField}
+      {emailField}
+      {passwordField}
+      {resetFields}
+      <Button modifiers={[fillMaxWidth()]} enabled={!busy} onClick={() => void primarySubmit()}><Text>{busy ? "Please wait…" : primaryLabel}</Text></Button>
+      <Row horizontalArrangement={{spacedBy:8}} verticalAlignment="center" modifiers={[fillMaxWidth()]}>
+        {secondaryActions}
       </Row>
       {message ? <Text color={colors.error}>{message}</Text> : null}
     </SettingsCard>
