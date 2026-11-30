@@ -416,8 +416,19 @@ ScopedAStatus ExternalCameraDeviceSession::configureStreams(
                 // Implementation Defined
                 // This should look at the Stream's dataspace flag to determine the format or leave
                 // it as is if the rest of the system knows how to handle a private format. To keep
-                // this HAL generic, this is being overridden to YUV420
-                out[i].overrideFormat = PixelFormat::YCBCR_420_888;
+                // this HAL generic, this is being overridden to YUV420.
+                // GPU-sampled streams (TextureView/SurfaceTexture previews) get RGBA instead:
+                // not every GPU stack can import a YUV buffer as a texture, and HWUI aborts
+                // when it cannot. Video encoders keep YUV.
+                {
+                    const int64_t usage = static_cast<int64_t>(
+                            in_requestedConfiguration.streams[i].usage);
+                    const bool gpuOnly =
+                            (usage & static_cast<int64_t>(BufferUsage::GPU_TEXTURE)) &&
+                            !(usage & static_cast<int64_t>(BufferUsage::VIDEO_ENCODER));
+                    out[i].overrideFormat =
+                            gpuOnly ? PixelFormat::RGBA_8888 : PixelFormat::YCBCR_420_888;
+                }
                 // Save overridden format in mStreamMap
                 mStreamMap[in_requestedConfiguration.streams[i].id].format = out[i].overrideFormat;
                 break;
@@ -2643,6 +2654,47 @@ bool ExternalCameraDeviceSession::OutputThread::threadLoop() {
                 int relFence = sHandleImporter.unlock(*(halBuf.bufPtr));
                 if (relFence >= 0) {
                     halBuf.acquireFence = relFence;
+                }
+            } break;
+            case PixelFormat::RGBA_8888: {
+                YCbCrLayout cropAndScaled;
+                int ret = cropAndScaleLocked(mYu12Frame, Size{halBuf.width, halBuf.height},
+                                             &cropAndScaled);
+                if (ret != 0) {
+                    lk.unlock();
+                    return onDeviceError("%s: crop and scale failed!", __FUNCTION__);
+                }
+                uint32_t stride = 0;
+                if (sHandleImporter.getMonoPlanarStrideBytes(*(halBuf.bufPtr), &stride) != 0 ||
+                    stride == 0) {
+                    lk.unlock();
+                    return onDeviceError("%s: cannot query RGBA stride", __FUNCTION__);
+                }
+                android::Rect outRect{0, 0, static_cast<int32_t>(halBuf.width),
+                                      static_cast<int32_t>(halBuf.height)};
+                void* out = sHandleImporter.lock(*(halBuf.bufPtr),
+                                                 static_cast<uint64_t>(halBuf.usage), outRect);
+                if (out == nullptr) {
+                    lk.unlock();
+                    return onDeviceError("%s: RGBA lock failed", __FUNCTION__);
+                }
+                // libyuv ABGR = R,G,B,A in memory = RGBA_8888.
+                ret = libyuv::I420ToABGR(
+                        static_cast<uint8_t*>(cropAndScaled.y),
+                        static_cast<int32_t>(cropAndScaled.yStride),
+                        static_cast<uint8_t*>(cropAndScaled.cb),
+                        static_cast<int32_t>(cropAndScaled.cStride),
+                        static_cast<uint8_t*>(cropAndScaled.cr),
+                        static_cast<int32_t>(cropAndScaled.cStride), static_cast<uint8_t*>(out),
+                        static_cast<int32_t>(stride), static_cast<int32_t>(halBuf.width),
+                        static_cast<int32_t>(halBuf.height));
+                int relFence = sHandleImporter.unlock(*(halBuf.bufPtr));
+                if (relFence >= 0) {
+                    halBuf.acquireFence = relFence;
+                }
+                if (ret != 0) {
+                    lk.unlock();
+                    return onDeviceError("%s: I420ToABGR failed %d", __FUNCTION__, ret);
                 }
             } break;
             default:
