@@ -66,7 +66,7 @@ function ProviderChoicesCard({
     <ProviderChoice
       key={candidate.component}
       candidate={candidate}
-        selected={!androidSelected && !matonosSelected && choices.current === candidate.component}
+      selected={!androidSelected && !matonosSelected && choices.current === candidate.component}
       onSelect={() => onSelect(kind, candidate.component)}
     />
   ));

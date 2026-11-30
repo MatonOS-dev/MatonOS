@@ -216,9 +216,9 @@ export function AccountSection() {
       <ActionButton label="Create account" variant="text" onClick={() => { setMode("register"); setMessage(""); }} />
       <ActionButton label="Forgot password?" variant="text" onClick={() => { setMode("forgot"); setMessage(""); }} />
     </>
-  ) : mode !== "reset" && mode !== "signin" ? (
+  ) : (
     <ActionButton label="Back to sign in" variant="text" onClick={() => { setMode("signin"); setMessage(""); }} />
-  ) : null;
+  );
 
   return <Column verticalArrangement={{spacedBy:14}}>
     <SettingsCard title={title}>
