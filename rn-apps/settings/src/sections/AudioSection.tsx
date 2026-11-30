@@ -2,10 +2,9 @@ import { useCallback, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import { Column, RadioButton, Row, Slider, Text, useMaterialColors } from "@expo/ui/jetpack-compose";
 import { fillMaxWidth, weight } from "@expo/ui/jetpack-compose/modifiers";
-import { Hardware } from "../hardware/Hardware";
 import { useHardwareState } from "../hardware/useHardwareState";
 import { MatonOS } from "../bridge/MatonOS";
-import { SectionHeader, SettingsCard, SliderLabel, StatusRow } from "../components/SettingsUI";
+import { ActionButton, SectionHeader, SettingsCard, SliderLabel, StatusRow } from "../components/SettingsUI";
 import { copy } from "../strings";
 
 type AudioDevice = { id: string; name: string; multiplier: number };
@@ -41,14 +40,13 @@ export function AudioSection() {
   const [remoteSpeakers, setRemoteSpeakers] = useState<RemoteSpeaker[]>([]);
   const refresh = useCallback(async () => {
     try {
-      setDefaultOutput(await Hardware.getDefaultAudioOutput());
+      const result = await MatonOS.call("hardware", "get_audio_defaults");
+      if (!result.available) throw new Error(`audio defaults unavailable: ${result.reason}`);
+      const defaults = JSON.parse(result.value) as { output: string; input: string };
+      setDefaultOutput(defaults.output);
+      setDefaultInput(defaults.input);
     } catch (error) {
-      console.error("default audio output read failed", error);
-    }
-    try {
-      setDefaultInput(await Hardware.getDefaultAudioInput());
-    } catch (error) {
-      console.error("default audio input read failed", error);
+      console.error("default audio device read failed", error);
     }
     const devices = await readAudioDevices("get_devices");
     setAudioDevices(devices);
@@ -85,14 +83,32 @@ export function AudioSection() {
       if (!result.available) console.error(`audio boost update unavailable: ${result.reason}`);
     }).catch((error) => console.error(`audio boost update failed id=${id}`, error));
   }, []);
+  const saveDefault = (command: "set_default_output" | "set_default_input", address: string) => {
+    MatonOS.call("hardware", command, { address })
+      .then((result) => {
+        if (!result.available) console.error(`${command} unavailable: ${result.reason}`);
+      })
+      .catch((error) => console.error(`${command} failed address=${address}`, error));
+  };
   const chooseOutput = (id: string) => {
     setDefaultOutput(id);
-    Hardware.setDefaultAudioOutput(id).catch((error) => console.error(`default audio output save failed id=${id}`, error));
+    saveDefault("set_default_output", id);
   };
   const chooseInput = (id: string) => {
     setDefaultInput(id);
-    Hardware.setDefaultAudioInput(id).catch((error) => console.error(`default audio input save failed id=${id}`, error));
+    saveDefault("set_default_input", id);
   };
+  // Stops remembering a set-up speaker; the bridge removes its sink (audio/devices refreshes us).
+  const forgetSpeaker = (id: string) => {
+    MatonOS.call("hardware", "network_speaker_forget", { id })
+      .then((result) => {
+        if (!result.available) console.error(`network speaker forget unavailable: ${result.reason}`);
+      })
+      .catch((error) => console.error(`network speaker forget failed id=${id}`, error));
+  };
+  const setUpSpeakerIds = new Set(remoteSpeakers.filter((speaker) => speaker.setUp).map((speaker) => speaker.id));
+  const forgetButton = (id: string) =>
+    setUpSpeakerIds.has(id) ? <ActionButton label={copy.forgetSpeaker} variant="text" onClick={() => forgetSpeaker(id)} /> : null;
   // Setup remembers the speaker and connects it; tapping a set-up one that isn't connected tries again.
   // The sink shows up in the output list (audio/devices event) once the speaker accepts the connection.
   const setUpSpeaker = (id: string) => {
@@ -121,6 +137,7 @@ export function AudioSection() {
             onValueChange={(value) => updateDeviceBoost(device.id, value / 100)}
           />
         </Column>
+        {forgetButton(device.id)}
       </Row>
     ));
     if (rows.length === 0) {

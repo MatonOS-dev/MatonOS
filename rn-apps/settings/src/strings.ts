@@ -139,6 +139,7 @@ const en = {
   noRemoteSpeakers: "No speakers found on the network.",
   speakerSetUp: "Tap to set up",
   speakerReconnect: "Not connected · tap to retry",
+  forgetSpeaker: "Forget",
   speakerConnected: "Connected",
   graphicsRenderer: "Graphics renderer",
   software: "Software",

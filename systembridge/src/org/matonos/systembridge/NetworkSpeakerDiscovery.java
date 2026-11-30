@@ -231,6 +231,18 @@ final class NetworkSpeakerDiscovery {
             publish();
         });
     }
+    /** Remote speakers Forget: drop the speaker's sink and stop remembering it. */
+    void forgetSpeaker(String address) {
+        if (handler == null) return;
+        handler.post(() -> {
+            Set<String> setUp = setUpSpeakers();
+            if (!setUp.remove(address)) return;
+            Settings.Secure.putString(context.getContentResolver(), SET_UP_SETTING, String.join(",", setUp));
+            if (address.equals(Settings.Secure.getString(context.getContentResolver(), HardwareChannel.AUDIO_OUTPUT_SETTING)))
+                Settings.Secure.putString(context.getContentResolver(), HardwareChannel.AUDIO_OUTPUT_SETTING, "");
+            publish();
+        });
+    }
     /** HAL addresses of the speakers the user set up, kept across reboots. */
     private Set<String> setUpSpeakers() {
         String value = Settings.Secure.getString(context.getContentResolver(), SET_UP_SETTING);

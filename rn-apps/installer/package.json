@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "start": "expo start --dev-client --port 8084",
+    "start": "expo start --port 8084",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src --max-warnings=0",
     "format": "prettier --write \"src/**/*.{ts,tsx}\" \"index.js\"",
@@ -13,7 +13,6 @@
   "dependencies": {
     "@expo/ui": "57.0.20",
     "expo": "57.0.25",
-    "expo-dev-client": "57.0.19",
     "expo-system-ui": "~57.0.4",
     "react": "19.2.3",
     "react-dom": "19.2.3",
@@ -33,5 +32,8 @@
     "typescript": "6.0.3",
     "typescript-eslint": "8.70.1"
   },
-  "engines": {"node": "22.x", "npm": "9.x"}
+  "engines": {
+    "node": "22.x",
+    "npm": "9.x"
+  }
 }

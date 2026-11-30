@@ -4,7 +4,7 @@
   "private": true,
   "main": "expo-router/entry",
   "scripts": {
-    "start": "expo start --dev-client --port 8084",
+    "start": "expo start --port 8084",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src app --max-warnings=0",
     "format": "prettier --write \"src/**/*.{ts,tsx}\" \"index.js\"",
@@ -14,7 +14,6 @@
   "dependencies": {
     "@expo/ui": "57.0.20",
     "expo": "57.0.25",
-    "expo-dev-client": "57.0.19",
     "expo-file-system": "~57.0.7",
     "expo-font": "~57.0.4",
     "expo-intent-launcher": "~57.0.1",

@@ -67,7 +67,7 @@ public final class SystemBridgeService extends Service {
     private volatile TrustChannel trustChannel;
     private WifiCardSwitcher wifiCardSwitcher;
     private BluetoothControllerSwitcher bluetoothControllerSwitcher;
-    private final HardwareChannel hardwareChannel = new HardwareChannel();
+    private final HardwareChannel hardwareChannel = new HardwareChannel(this);
     private MatonosClient internalAudioBridge;
     private AudioClient internalAudioClient;
     private volatile boolean audioSubscriptionReady;
@@ -78,8 +78,8 @@ public final class SystemBridgeService extends Service {
             new LinkedHashMap<>();
     private final LinkedHashMap<String, AudioDeviceAttributes> connectedAudioInputs =
             new LinkedHashMap<>();
-    private static final String AUDIO_OUTPUT_SETTING = "matonos_audio_output";
-    private static final String AUDIO_INPUT_SETTING = "matonos_audio_input";
+    private static final String AUDIO_OUTPUT_SETTING = HardwareChannel.AUDIO_OUTPUT_SETTING;
+    private static final String AUDIO_INPUT_SETTING = HardwareChannel.AUDIO_INPUT_SETTING;
     // Every recording preset follows the chosen microphone.
     private static final int[] CAPTURE_PRESETS = {
             MediaRecorder.AudioSource.MIC, MediaRecorder.AudioSource.CAMCORDER,

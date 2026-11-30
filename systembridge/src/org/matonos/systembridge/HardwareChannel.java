@@ -1,5 +1,8 @@
 package org.matonos.systembridge;
 
+import android.content.Context;
+import android.os.Binder;
+import android.provider.Settings;
 import android.os.SystemProperties;
 import android.util.Log;
 import android.util.Pair;
@@ -37,6 +40,12 @@ final class HardwareChannel extends IChannel.Stub {
         }
     }
 
+    static final String AUDIO_OUTPUT_SETTING = "matonos_audio_output";
+    static final String AUDIO_INPUT_SETTING = "matonos_audio_input";
+    private final Context context;
+
+    HardwareChannel(Context context) { this.context = context; }
+
     @Override public int getInterfaceVersion() { return IChannel.VERSION; }
     @Override public String getInterfaceHash() { return IChannel.HASH; }
 
@@ -50,6 +59,39 @@ final class HardwareChannel extends IChannel.Stub {
             try { id = new JSONObject(jsonArgs).getString("id"); }
             catch (JSONException e) { throw new IllegalArgumentException("network_speaker_setup needs an id", e); }
             discovery.setUp(id);
+            return "{}";
+        }
+        if ("network_speaker_forget".equals(command)) {
+            NetworkSpeakerDiscovery discovery = NetworkSpeakerDiscovery.active;
+            if (discovery == null) throw new IllegalStateException("network speaker discovery not running");
+            discovery.forgetSpeaker(stringArg(jsonArgs, "id", command));
+            return "{}";
+        }
+        // Preferred output/microphone by HAL address ("" = automatic); SystemBridgeService
+        // observes both settings and reroutes.
+        if ("get_audio_defaults".equals(command)) {
+            long token = Binder.clearCallingIdentity();
+            try {
+                return new JSONObject()
+                        .put("output", nonNull(Settings.Secure.getString(context.getContentResolver(), AUDIO_OUTPUT_SETTING)))
+                        .put("input", nonNull(Settings.Secure.getString(context.getContentResolver(), AUDIO_INPUT_SETTING)))
+                        .toString();
+            } catch (JSONException e) {
+                throw new IllegalStateException("audio defaults encoding failed", e);
+            } finally {
+                Binder.restoreCallingIdentity(token);
+            }
+        }
+        if ("set_default_output".equals(command) || "set_default_input".equals(command)) {
+            String setting = "set_default_output".equals(command) ? AUDIO_OUTPUT_SETTING : AUDIO_INPUT_SETTING;
+            String address = stringArg(jsonArgs, "address", command);
+            long token = Binder.clearCallingIdentity();
+            try {
+                if (!Settings.Secure.putString(context.getContentResolver(), setting, address))
+                    throw new IllegalStateException(setting + " write returned false address=" + address);
+            } finally {
+                Binder.restoreCallingIdentity(token);
+            }
             return "{}";
         }
         if (!"summary".equals(command)) throw new IllegalArgumentException("unknown hardware command: " + command);
@@ -120,4 +162,11 @@ final class HardwareChannel extends IChannel.Stub {
     }
     @Override public String finalizeUpdate() { throw new UnsupportedOperationException("hardware does not stage updates"); }
     @Override public String getUpdateStatus() { throw new UnsupportedOperationException("hardware does not stage updates"); }
+
+    private static String nonNull(String value) { return value == null ? "" : value; }
+
+    private static String stringArg(String jsonArgs, String name, String command) {
+        try { return new JSONObject(jsonArgs).getString(name); }
+        catch (JSONException e) { throw new IllegalArgumentException(command + " needs " + name, e); }
+    }
 }

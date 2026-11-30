@@ -14,10 +14,6 @@ export type HardwareState = {
 type HardwareModule = {
   getHardwareState(): Promise<HardwareState>;
   getCameras(): Promise<Array<{id: string; facing: string; jpeg: string; yuv: string}>>;
-  getDefaultAudioOutput(): Promise<string>;
-  setDefaultAudioOutput(address: string): Promise<void>;
-  getDefaultAudioInput(): Promise<string>;
-  setDefaultAudioInput(address: string): Promise<void>;
   addListener(name: 'hardwareChanged', listener: (state: HardwareState) => void): EventSubscription;
 };
 const NativeHardware = requireNativeModule<HardwareModule>('MatonHardware');
@@ -40,12 +36,6 @@ export const Hardware = {
     withBridgeSummary(await NativeHardware.getHardwareState()),
   getCameras: (): Promise<Array<{id: string; facing: string; jpeg: string; yuv: string}>> =>
     NativeHardware.getCameras(),
-  /** Address of the user's default media output ("" = newest connected). */
-  getDefaultAudioOutput: (): Promise<string> => NativeHardware.getDefaultAudioOutput(),
-  setDefaultAudioOutput: (address: string): Promise<void> => NativeHardware.setDefaultAudioOutput(address),
-  /** Address of the user's default microphone ("" = AudioPolicy's choice). */
-  getDefaultAudioInput: (): Promise<string> => NativeHardware.getDefaultAudioInput(),
-  setDefaultAudioInput: (address: string): Promise<void> => NativeHardware.setDefaultAudioInput(address),
   /** Battery/charging changes, Wi-Fi/Bluetooth state changes. */
   onChange: (listener: (state: HardwareState) => void): EventSubscription =>
     NativeHardware.addListener('hardwareChanged', state => {
