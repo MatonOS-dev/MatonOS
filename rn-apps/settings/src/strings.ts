@@ -136,6 +136,8 @@ const en = {
   audio: "Audio",
   audioOutput: "Audio output",
   noAudioDevices: "No audio output devices are connected.",
+  microphones: "Microphones",
+  noMicrophones: "No microphones are connected.",
   remoteSpeakers: "Remote speakers",
   noRemoteSpeakers: "No speakers found on the network.",
   speakerSetUp: "Tap to set up",

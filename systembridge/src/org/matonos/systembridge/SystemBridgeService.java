@@ -3,6 +3,7 @@ package org.matonos.systembridge;
 import android.app.Service;
 import android.media.AudioDeviceAttributes;
 import android.media.AudioManager;
+import android.media.MediaRecorder;
 import android.media.AudioSystem;
 import android.media.AudioAttributes;
 import android.media.audiopolicy.AudioProductStrategy;
@@ -78,6 +79,13 @@ public final class SystemBridgeService extends Service {
     private final LinkedHashMap<String, AudioDeviceAttributes> connectedAudioInputs =
             new LinkedHashMap<>();
     private static final String AUDIO_OUTPUT_SETTING = "matonos_audio_output";
+    private static final String AUDIO_INPUT_SETTING = "matonos_audio_input";
+    // Every recording preset follows the chosen microphone.
+    private static final int[] CAPTURE_PRESETS = {
+            MediaRecorder.AudioSource.MIC, MediaRecorder.AudioSource.CAMCORDER,
+            MediaRecorder.AudioSource.VOICE_RECOGNITION,
+            MediaRecorder.AudioSource.VOICE_COMMUNICATION,
+            MediaRecorder.AudioSource.UNPROCESSED, MediaRecorder.AudioSource.VOICE_PERFORMANCE};
     private final Handler audioChannelHandler = new Handler(Looper.getMainLooper());
     private final AtomicBoolean audioRebindActive = new AtomicBoolean();
     private final Runnable audioChannelRebinder = new Runnable() {
@@ -344,6 +352,7 @@ public final class SystemBridgeService extends Service {
         reconcileAudioDirection(connectedAudioOutputs, wantedOutputs);
         reconcileAudioDirection(connectedAudioInputs, wantedInputs);
         updatePreferredMediaOutput();
+        updatePreferredInput();
     }
 
     private void reconcileAudioDirection(LinkedHashMap<String, AudioDeviceAttributes> current,
@@ -400,6 +409,7 @@ public final class SystemBridgeService extends Service {
                 Log.i(TAG, "Disconnected PipeWire audio port=" + disconnect);
             }
             if (devices == connectedAudioOutputs) updatePreferredMediaOutput();
+            else updatePreferredInput();
         } catch (RuntimeException e) {
             Log.e(TAG, "Audio device connection update failed: connected=" + connected
                     + " device=" + attributes, e);
@@ -430,6 +440,29 @@ public final class SystemBridgeService extends Service {
             }
         } catch (RuntimeException e) {
             Log.e(TAG, "Cannot update AudioPolicy preferred media device=" + selected, e);
+        }
+    }
+
+    private synchronized void updatePreferredInput() {
+        AudioManager audioManager = getSystemService(AudioManager.class);
+        if (audioManager == null) return;
+        // The user's chosen microphone wins while connected; otherwise AudioPolicy decides.
+        String chosen = Settings.Secure.getString(getContentResolver(), AUDIO_INPUT_SETTING);
+        AudioDeviceAttributes selected = null;
+        for (AudioDeviceAttributes input : connectedAudioInputs.values()) {
+            if (input.getAddress().equals(chosen)) selected = input;
+        }
+        for (int preset : CAPTURE_PRESETS) {
+            try {
+                if (selected == null) {
+                    audioManager.clearPreferredDevicesForCapturePreset(preset);
+                } else if (!audioManager.setPreferredDeviceForCapturePreset(preset, selected)) {
+                    Log.e(TAG, "AudioPolicy rejected preferred input preset=" + preset
+                            + " device=" + selected);
+                }
+            } catch (RuntimeException e) {
+                Log.e(TAG, "Cannot update preferred input preset=" + preset + " device=" + selected, e);
+            }
         }
     }
 
@@ -469,6 +502,13 @@ public final class SystemBridgeService extends Service {
                 new ContentObserver(audioChannelHandler) {
                     @Override public void onChange(boolean selfChange) {
                         updatePreferredMediaOutput();
+                    }
+                });
+        getContentResolver().registerContentObserver(
+                Settings.Secure.getUriFor(AUDIO_INPUT_SETTING), false,
+                new ContentObserver(audioChannelHandler) {
+                    @Override public void onChange(boolean selfChange) {
+                        updatePreferredInput();
                     }
                 });
         audioChannelHandler.postDelayed(audioChannelRebinder, 3000);

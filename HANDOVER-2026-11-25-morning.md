@@ -821,3 +821,18 @@ happened on live133. Instead, on live136 I reloaded hwsim by hand with
 - After that the Mac drops each RAOP session in ~100 ms (sink module destroyed); PipeWire stderr is
   /dev/null, so RTSP is being captured on host macvtap0. Next: read capture, fix RAOP handshake.
 - Image is AVB locked/verity enforcing → no in-place patch; build-194 (dt 063b828d) carries both fixes.
+
+## 23:30 — AirPlay end to end via host fake receiver; route + mic work (build-195 queue)
+- Fake AirPlay speaker on host: `sudo ~/matonos/tools/airplay-fake.sh up|down` (shairport-sync 4.3.7 in netns
+  airplay-fake, macvlan MAC 02:4d:61:74:6f:6e → 192.168.0.13, name "MatonOS Test Speaker", PCM to
+  ~/matonos/tools/airplay-fake/out.pcm FIFO). HAL address 138.247.114.90.
+- IPv4 mDNS never reached the VM: macvtap0 needs `allmulticast on`. New ~/matonos/tools/vm-macvtap.sh does it.
+- Tone tester: ~/matonos/tools/tone (Tone.java → /data/local/tmp/tone.dex;
+  `env -u LD_LIBRARY_PATH CLASSPATH=/data/local/tmp/tone.dex app_process /system/bin Tone <secs>`).
+- VERIFIED 193b: 440 Hz tone from VM reaches the fake speaker (after HAL restart).
+- Bug: switching away and back left audio on VirtIO. The stream kept numeric node.target of the old RAOP
+  node (sink re-created → new id; pw_stream_connect never clears node.target). Fix audio 5bdf0e1: target by
+  node.name (target.object), connect PW_ID_ANY, log every retarget.
+- Mic setup (user request): audio 34f9256 (input streams follow patch device + level/PCM fallback,
+  get_input_devices), bridge matonos_audio_input → setPreferredDeviceForCapturePreset for all presets,
+  Settings "Microphones" card (radio + level). Not yet compiled (app build needs server SDK stubs) → build-195.
