@@ -13,7 +13,8 @@ import {
   View,
 } from 'react-native';
 import * as Contacts from 'expo-contacts/legacy';
-import { Host } from '@expo/ui/jetpack-compose';
+import { FilledTonalButton, Host, Column as ComposeColumn, Row as ComposeRow, Text as ComposeText } from '@expo/ui/jetpack-compose';
+import { fillMaxWidth, paddingAll, weight } from '@expo/ui/jetpack-compose/modifiers';
 import { setBackgroundColorAsync } from 'expo-system-ui';
 import type { ExistingContact } from 'expo-contacts/legacy';
 
@@ -206,10 +207,9 @@ function App(): React.JSX.Element {
 
   const permissionGranted = permission?.granted ?? false;
   return (
-    <Host style={{ flex: 1, width: '100%', height: '100%' }}>
       <View style={styles.screen}>
         <StatusBar barStyle="dark-content" backgroundColor={colors.bg} />
-        <View style={styles.topBar}><View><Text style={styles.eyebrow}>YOUR PEOPLE</Text><Text style={styles.title}>Contacts</Text></View><Pressable accessibilityLabel="Create contact" onPress={() => beginEdit()} style={styles.addButton}><Text style={styles.addText}>＋</Text></Pressable></View>
+        <ContactsHeader onAdd={() => beginEdit()} />
         {permissionGranted ? <>
           <TextInput value={query} onChangeText={setQuery} placeholder="Search name, phone or email" placeholderTextColor={colors.muted} style={styles.search} />
           <ScrollView contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">
@@ -236,6 +236,21 @@ function App(): React.JSX.Element {
           </View>
         </Modal>
       </View>
+  );
+}
+
+function ContactsHeader({ onAdd }: { onAdd: () => void }): React.JSX.Element {
+  return (
+    <Host style={{ width: '100%', height: 104 }}>
+      <ComposeRow modifiers={[fillMaxWidth(), paddingAll(20)]} verticalAlignment="center" horizontalArrangement="spaceBetween">
+        <ComposeColumn modifiers={[weight(1)]} verticalArrangement="top" horizontalAlignment="start">
+          <ComposeText style={{ typography: 'labelSmall' }} color={colors.primary}>YOUR PEOPLE</ComposeText>
+          <ComposeText style={{ typography: 'headlineLarge' }} color={colors.ink}>Contacts</ComposeText>
+        </ComposeColumn>
+        <FilledTonalButton onClick={onAdd} colors={{ containerColor: '#eaddff', contentColor: '#21005d' }}>
+          <ComposeText style={{ typography: 'titleLarge' }} color="#21005d">＋</ComposeText>
+        </FilledTonalButton>
+      </ComposeRow>
     </Host>
   );
 }
