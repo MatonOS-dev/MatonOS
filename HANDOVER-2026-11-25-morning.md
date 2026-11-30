@@ -836,3 +836,5 @@ happened on live133. Instead, on live136 I reloaded hwsim by hand with
 - Mic setup (user request): audio 34f9256 (input streams follow patch device + level/PCM fallback,
   get_input_devices), bridge matonos_audio_input → setPreferredDeviceForCapturePreset for all presets,
   Settings "Microphones" card (radio + level). Not yet compiled (app build needs server SDK stubs) → build-195.
+
+- 2b76cc07: Hardware page split per user — nav now Display / Wireless / Audio (outputs, microphones, remote speakers) / Cameras / Power (battery + sleep); /hardware route removed. Rides build-195.
