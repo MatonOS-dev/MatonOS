@@ -5,6 +5,7 @@ import {
   SettingsCard,
   StatusRow,
 } from "../components/SettingsUI";
+import { SecurityCard } from "./SecuritySection";
 import { useMatonSettings } from "../context/MatonSettingsContext";
 import { copy, numberFormat } from "../strings";
 import { useDeveloperOptions } from "../context/DeveloperOptionsContext";
@@ -51,6 +52,7 @@ export function AboutSection() {
           <StatusRow label={copy.device} value={device} />
           <StatusRow label={copy.sdkLevel} value={sdk} />
         </SettingsCard>
+        <SecurityCard />
         {hint ? <Text style={{ typography: "bodySmall" }} color={colors.onSurfaceVariant}>{hint}</Text> : null}
         <Text
           style={{ typography: "bodyMedium" }}
