@@ -1,0 +1,28 @@
+{
+  "expo": {
+    "name": "Calendar",
+    "slug": "matonos-calendar",
+    "version": "1.0.0",
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "android": {
+      "package": "org.matonos.calendar",
+      "versionCode": 1,
+      "permissions": [
+        "android.permission.READ_CALENDAR",
+        "android.permission.WRITE_CALENDAR"
+      ]
+    },
+    "experiments": {
+      "autolinkingModuleResolution": true
+    },
+    "scheme": "matonos-calendar",
+    "plugins": [
+      "expo-splash-screen",
+      "expo-router",
+      "expo-status-bar",
+      "expo-calendar"
+    ]
+  }
+}
