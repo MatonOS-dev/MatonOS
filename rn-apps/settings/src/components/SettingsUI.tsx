@@ -206,15 +206,18 @@ export function StatusRow({
   label,
   value,
   supporting,
+  onClick,
 }: {
   label: string;
   value: string;
   supporting?: string;
+  onClick?: () => void;
 }) {
   const colors = useMaterialColors();
   const iconSource = useSymbolSource(rowSymbols[label] ?? "info", infoIcon);
+  const modifiers = onClick ? [fillMaxWidth(), clickable(onClick)] : [fillMaxWidth()];
   return (
-    <ListItem modifiers={[fillMaxWidth()]}>
+    <ListItem modifiers={modifiers}>
       <ListItem.HeadlineContent>
         <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: 12 }}>
           <Icon

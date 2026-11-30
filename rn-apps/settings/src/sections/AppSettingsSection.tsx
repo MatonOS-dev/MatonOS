@@ -3,7 +3,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { Column, Icon, ListItem, Text, TextButton, useMaterialColors } from "@expo/ui/jetpack-compose";
 import { fillMaxWidth, paddingAll } from "@expo/ui/jetpack-compose/modifiers";
 import { copy } from "../strings";
-import { ActionButton, SectionHeader } from "../components/SettingsUI";
+import { SectionHeader } from "../components/SettingsUI";
 import { EmbeddedSettings, type EmbeddedSettingsEntry } from "../appsettings/EmbeddedSettings";
 
 export function AppSettingsSection() {
@@ -45,10 +45,27 @@ export function AppSettingsSection() {
     </TextButton>
   ));
 
+  const systemComponentsRow = (
+    <TextButton
+      onClick={() => router.push("/system-components")}
+      colors={{ contentColor: colors.onSurface }}
+      modifiers={[fillMaxWidth()]}
+    >
+      <ListItem modifiers={[fillMaxWidth(), paddingAll(4)]}>
+        <ListItem.HeadlineContent>
+          <Text style={{ typography: "bodyLarge" }} color={colors.onSurface}>{copy.systemComponents}</Text>
+        </ListItem.HeadlineContent>
+        <ListItem.SupportingContent>
+          <Text style={{ typography: "bodySmall" }} color={colors.onSurfaceVariant}>{copy.systemComponentsRowSummary}</Text>
+        </ListItem.SupportingContent>
+      </ListItem>
+    </TextButton>
+  );
+
   return (
     <Column modifiers={[fillMaxWidth()]} verticalArrangement={{ spacedBy: 8 }} horizontalAlignment="start">
       <SectionHeader title={copy.appSettings} summary={copy.appSettingsSummary} />
-      <ActionButton label={copy.systemComponents} variant="text" onClick={() => router.push("/system-components")} />
+      {systemComponentsRow}
       {error ? <Text color={colors.error}>{error}</Text> : null}
       {rows}
       {!error && entries.length === 0 ? <Text color={colors.onSurfaceVariant}>{copy.noEmbeddedAppSettings}</Text> : null}

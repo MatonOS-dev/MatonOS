@@ -1,4 +1,4 @@
-import { Column, Text, TextButton, useMaterialColors } from "@expo/ui/jetpack-compose";
+import { Column, Text, useMaterialColors } from "@expo/ui/jetpack-compose";
 import { fillMaxWidth } from "@expo/ui/jetpack-compose/modifiers";
 import {
   SectionHeader,
@@ -47,9 +47,7 @@ export function AboutSection() {
             label={copy.osVersion}
             value={system?.version ?? copy.unknown}
           />
-          <TextButton onClick={onBuildTap}>
-            <StatusRow label={copy.build} value={system?.build ?? copy.unknown} />
-          </TextButton>
+          <StatusRow label={copy.build} value={system?.build ?? copy.unknown} onClick={onBuildTap} />
           <StatusRow label={copy.device} value={device} />
           <StatusRow label={copy.sdkLevel} value={sdk} />
         </SettingsCard>

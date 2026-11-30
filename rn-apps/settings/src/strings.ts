@@ -38,6 +38,7 @@ const en = {
   windowTitleBars: "Window title bars",
   windowTitleBarsSummary: "Choose the appearance of window captions",
   systemComponents: "System components",
+  systemComponentsRowSummary: "Window captions and status tray",
   systemComponentsSummary: "Choose providers for window captions and the system tray",
   windowCaption: "Window caption",
   trayHost: "Tray host",
