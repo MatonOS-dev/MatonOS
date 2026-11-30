@@ -23,7 +23,8 @@ local-network runtime permission is requested before NSD or local TCP access.
 ./gradlew :app:assembleRelease
 ```
 
-The APK output is `app/build/outputs/apk/release/app-release.apk`; the image
+The APK output is `app/build/outputs/apk/release/app-release-unsigned.apk`
+without signing variables and `app-release.apk` when signed. The image
 pipeline stages it as `apps-built/Terminal.apk`. If the `MATON_SIGNING_*`
 environment variables are set, Gradle signs the release with the app's own
 key.

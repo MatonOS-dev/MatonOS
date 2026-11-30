@@ -426,10 +426,16 @@ public final class TerminalActivity extends Activity {
                 try {
                     if (shellV2) readShellV2(buffer);
                     else readShellV1(buffer);
-                    throw new IOException("ADB shell stream ended");
+                    Log.i(TAG, "ADB shell ended normally session=" + sessions.indexOf(this));
+                    runOnUiThread(() -> setStatus("Shell ended. Connect again to open another session."));
                 } catch (Exception e) {
-                    Log.e(TAG, "ADB shell reader failed session=" + sessions.indexOf(this), e);
-                    runOnUiThread(() -> setStatus("Shell disconnected: " + e.getClass().getSimpleName()));
+                    if (e instanceof IOException && "Stream closed.".equals(e.getMessage())) {
+                        Log.i(TAG, "ADB shell peer closed session=" + sessions.indexOf(this));
+                        runOnUiThread(() -> setStatus("Shell ended. Connect again to open another session."));
+                    } else {
+                        Log.e(TAG, "ADB shell reader failed session=" + sessions.indexOf(this), e);
+                        runOnUiThread(() -> setStatus("Shell disconnected: " + e.getClass().getSimpleName()));
+                    }
                 }
             });
         }
@@ -461,7 +467,8 @@ public final class TerminalActivity extends Activity {
                     });
                 } else if (id == 3) {
                     int exit = payload.length > 0 ? payload[0] & 0xff : -1;
-                    throw new IOException("Remote shell exited status=" + exit);
+                    runOnUiThread(() -> setStatus("Shell exited with status " + exit + "."));
+                    return;
                 }
             }
         }
