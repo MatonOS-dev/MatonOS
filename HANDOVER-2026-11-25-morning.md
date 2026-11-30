@@ -796,3 +796,7 @@ happened on live133. Instead, on live136 I reloaded hwsim by hand with
 - 19:25: build 192 in Soong analysis (busy, not stuck). Build 193 queued on server (waits for 192's script PID, then
   build-193.sh fetches wip/audio-apex HEAD = 51259622: network speakers no timed retries — retry only on mDNS
   re-announce or Settings tap via hardware network_speaker_retry; audio 2e2a2f3; store loading fix). Untested compile.
+- 192 cancelled by user 19:28. 193 failed 20:01 in bundle preflight: "vendor toolbox missing" (HAS_BUILD_NUMBER change
+  regenerated → product out wiped). Restarted as build-193b 20:25 with step 1 = selinux_policy,libbinder_ndk.vendor,toolbox_vendor.
+- Host cleanup 19:50: deleted live189, disk-vm, old ~/matonos/*.img, finished build dirs, ~/Documents/aosp (old host ccache
+  + prebuilts copy), old kernel/LLVM sources. Kept musl-324 + zink-linux-out (referenced by matonos.local.env).
