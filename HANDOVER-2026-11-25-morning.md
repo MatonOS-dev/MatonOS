@@ -758,3 +758,16 @@ happened on live133. Instead, on live136 I reloaded hwsim by hand with
   (c7dfbd3b, systembridge).
 - Open: security patch level stays 2026-06-05 until AOSP security sync (suggested, not queued);
   publish 190 to test a real OTA download (awaiting user).
+
+## 2026-11-30 late afternoon — audio output + AirPlay
+- Hardware page style pass (44986fa4); tabs dismissAll+replace, Back only with history.
+- Default output: dot beside each boost slider -> Secure matonos_audio_output; bridge routes media there
+  (needs image 190). AirPlay sender name: audio patch 0010 + raop.client.name (38b1b4ba).
+- AirPlay WORKS on LAN: the old SETUP 520 was QEMU user NAT. VM test NIC = host macvtap0 on enp42s0
+  (MAC must equal VM NIC 1e:90:f3:bd:85:64), VM started from ~/matonos/vm/live189/cmd-lan.txt; macvtap0 is
+  lost on host reboot.
+- build-190 running on server (started 14:58, dt 38b1b4ba).
+- After 190: audio e537f7c (patch 0011 = RAOP probe before sink + 30 s retry) and dt 3515ce94 (bridge
+  "hardware network_speakers" + Settings lists unusable speakers). UNBUILT. User asked to avoid patching
+  PipeWire: proposed loader-side probe (silent stream) + HAL exposes network sinks only when marked usable
+  via metadata; awaiting user's yes, then revert 0011.
