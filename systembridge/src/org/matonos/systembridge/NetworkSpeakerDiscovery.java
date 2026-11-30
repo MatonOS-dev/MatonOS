@@ -213,7 +213,11 @@ final class NetworkSpeakerDiscovery {
                         .put("name", props.optString("node.description")).put("setUp", setUp.contains(address)));
             } catch (JSONException e) { Log.e(TAG, "speaker list entry failed id=" + props.optString("id"), e); }
         }
-        discovered = list.toString();
+        String listed = list.toString();
+        if (!listed.equals(discovered)) {
+            discovered = listed;
+            HardwareChannel.emit("speakers");
+        }
 
     }
     /** Remote speakers tap: remember the speaker and (re)connect it; a failed one gets another try. */

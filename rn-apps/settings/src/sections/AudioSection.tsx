@@ -67,6 +67,12 @@ export function AudioSection() {
   useFocusEffect(
     useCallback(() => {
       void refresh();
+      // Outputs/mics coming and going, and speakers appearing on the network.
+      const subscriptions = [
+        MatonOS.subscribe("audio", "devices", () => void refresh()),
+        MatonOS.subscribe("hardware", "speakers", () => void refresh()),
+      ];
+      return () => subscriptions.forEach((subscription) => subscription.remove());
     }, [refresh]),
   );
   // Output boost and microphone level share the HAL's per-device multiplier.
@@ -88,14 +94,13 @@ export function AudioSection() {
     Hardware.setDefaultAudioInput(id).catch((error) => console.error(`default audio input save failed id=${id}`, error));
   };
   // Setup remembers the speaker and connects it; tapping a set-up one that isn't connected tries again.
-  // The sink shows up in the output list once the speaker accepts the connection.
+  // The sink shows up in the output list (audio/devices event) once the speaker accepts the connection.
   const setUpSpeaker = (id: string) => {
     MatonOS.call("hardware", "network_speaker_setup", { id })
       .then((result) => {
         if (!result.available) console.error(`network speaker setup unavailable: ${result.reason}`);
       })
-      .catch((error) => console.error(`network speaker setup failed id=${id}`, error))
-      .finally(() => setTimeout(() => void refresh(), 3000));
+      .catch((error) => console.error(`network speaker setup failed id=${id}`, error));
   };
   // One radio row with a level slider per device; the empty text when there are none.
   const deviceRows = (devices: AudioDevice[], selectedId: string, choose: (id: string) => void, emptyText: string) => {

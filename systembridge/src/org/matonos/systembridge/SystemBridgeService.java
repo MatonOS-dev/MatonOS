@@ -485,11 +485,20 @@ public final class SystemBridgeService extends Service {
     }
 
     private NetworkSpeakerDiscovery networkSpeakers;
+    private final android.hardware.camera2.CameraManager.AvailabilityCallback cameraEvents =
+            new android.hardware.camera2.CameraManager.AvailabilityCallback() {
+        @Override public void onCameraAvailable(String cameraId) { HardwareChannel.emit("cameras"); }
+        @Override public void onCameraUnavailable(String cameraId) { HardwareChannel.emit("cameras"); }
+    };
 
     @Override public void onCreate() {
         super.onCreate();
         networkSpeakers = new NetworkSpeakerDiscovery(this);
         networkSpeakers.start();
+        // Hotplugged webcams: availability also flips when an app opens or closes a camera,
+        // which only costs subscribers a re-read.
+        getSystemService(android.hardware.camera2.CameraManager.class)
+                .registerAvailabilityCallback(cameraEvents, null);
         activeService = this;
         // sleep: poll off the main thread; failed power inspection keeps sleep blocked.
         sleepWakeForwarder = new AndroidWakeStateForwarder(this);
@@ -522,6 +531,7 @@ public final class SystemBridgeService extends Service {
 
     @Override public void onDestroy() {
         if (networkSpeakers != null) networkSpeakers.stop();
+        getSystemService(android.hardware.camera2.CameraManager.class).unregisterAvailabilityCallback(cameraEvents);
         // sleep: stop the poller with the persistent bridge service.
         if (sleepWakeForwarder != null) sleepWakeForwarder.stop();
         audioChannelHandler.removeCallbacks(audioChannelRebinder);

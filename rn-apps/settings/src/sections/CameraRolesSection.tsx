@@ -39,7 +39,14 @@ export function CameraRolesSection() {
       console.error(`camera role update failed role=${role} id=${id}`, error);
     }
   }, []);
-  useFocusEffect(useCallback(() => { void refresh(); }, [refresh]));
+  useFocusEffect(
+    useCallback(() => {
+      void refresh();
+      // Plugged or unplugged webcams.
+      const subscription = MatonOS.subscribe("hardware", "cameras", () => void refresh());
+      return () => subscription.remove();
+    }, [refresh]),
+  );
   const rows = cameras.map((camera) => {
     const facing = roles.front === camera.id ? "front" : roles.back === camera.id ? "back" : "external";
     const details = `JPEG ${camera.jpeg} · YUV ${camera.yuv}`;

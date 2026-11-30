@@ -1,6 +1,10 @@
 package org.matonos.systembridge;
 
 import android.os.SystemProperties;
+import android.util.Log;
+import android.util.Pair;
+
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -16,6 +20,22 @@ import vendor.matonos.channel.IChannelListener;
  */
 final class HardwareChannel extends IChannel.Stub {
     static final String TARGET = "hardware";
+    private static final String TAG = "MatonHardwareChannel";
+    /** Topics: "speakers" (network speaker list changed), "cameras" (a camera came or went). */
+    private static final CopyOnWriteArrayList<Pair<String, IChannelListener>> listeners =
+            new CopyOnWriteArrayList<>();
+
+    /** Tell subscribers of topic that its data changed; they re-read with call(). */
+    static void emit(String topic) {
+        for (Pair<String, IChannelListener> entry : listeners) {
+            if (!entry.first.equals(topic)) continue;
+            try { entry.second.onEvent(topic, "{}"); }
+            catch (Exception e) {
+                Log.e(TAG, "hardware/" + topic + " event delivery failed; dropping listener", e);
+                listeners.remove(entry);
+            }
+        }
+    }
 
     @Override public int getInterfaceVersion() { return IChannel.VERSION; }
     @Override public String getInterfaceHash() { return IChannel.HASH; }
@@ -88,9 +108,13 @@ final class HardwareChannel extends IChannel.Stub {
     }
 
     @Override public void subscribe(String topic, IChannelListener listener) {
-        throw new UnsupportedOperationException("hardware has no topics");
+        if (!"speakers".equals(topic) && !"cameras".equals(topic))
+            throw new IllegalArgumentException("unknown hardware topic: " + topic);
+        listeners.addIfAbsent(Pair.create(topic, listener));
     }
-    @Override public void unsubscribe(String topic, IChannelListener listener) { }
+    @Override public void unsubscribe(String topic, IChannelListener listener) {
+        listeners.remove(Pair.create(topic, listener));
+    }
     @Override public String stageUpdate(String[] names, android.os.ParcelFileDescriptor[] files) {
         throw new UnsupportedOperationException("hardware does not stage updates");
     }
