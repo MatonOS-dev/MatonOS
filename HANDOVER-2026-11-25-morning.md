@@ -855,3 +855,16 @@ happened on live133. Instead, on live136 I reloaded hwsim by hand with
 - codex (luna): airplay-receiver (org.matonos.airplay: NDK shairport-sync AirPlay 1, NsdManager
   advert, stdout → AudioTrack, ReceiverActivity opened from Settings Audio) and music-app
   (rn-apps/music, Expo, MediaStore + expo-audio). Briefs in out/pc-logs/agents/{airplay-receiver,music-app}.md.
+
+## 2026-12-01 ~01:45 — apps in, build-199 running
+- build-198 failed only the x86-64-v2 ISA audit: AOSP webrtc_defaults put -mavx2 -mfma on all x86 WebRTC TUs
+  (AudioProcessingBuilder ctor had AVX → SIGILL on v2 CPUs; same in libaudiopreprocessing, hidden by a broad
+  allowlist). Fix 24b84253: patches/external/webrtc/0001 moves the flags to the three *_avx2 targets;
+  check-isa.sh now allows only AVX2-named webrtc kernels in both libs.
+- New apps all committed: Calendar, Contacts, Notes (+text/PDF 68379208), Calculator, Clock, Archives, Screenshot,
+  Music, AirPlay, Terminal (+selection 0dc201f4), Settings System usage + Drives & storage (4d032d4e, cedc4c6c).
+- My fixes: b5d4cafb (diskhealth kept install label on whole disks; NVMe xperm 0x4e41), 26e54836 (uncommitted
+  app wiring + tools/build-airplay-native.sh, which build.sh calls but was never committed), d3f9fa02 (luna: .map out of JSX).
+- Killed orphan build-197 shell (PID 2814997, sleep loop). build-199 started with MATON_CREATE_APP_KEYS=1 (10 new
+  app keys get created in server keys-old; sync to host ~/.config/matonos-keys afterwards).
+- Next: VM test 199 (all new apps, Settings pages, diskhealth avc, AirPlay service + mDNS, Terminal pairing).
