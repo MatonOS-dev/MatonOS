@@ -1,0 +1,16 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'org.matonos.screenshot'
+version = '1.0.0'
+
+android {
+  namespace 'org.matonos.screenshot.capture'
+  defaultConfig { minSdk 37; targetSdk 37; versionCode 1; versionName '1.0.0' }
+  buildFeatures { aidl true }
+  sourceSets.main.aidl.srcDirs = [file('src/main/aidl')]
+}
+
+dependencies { implementation 'com.facebook.react:react-android' }

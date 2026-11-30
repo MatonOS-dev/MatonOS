@@ -110,6 +110,19 @@ android_app_import {
 }
 
 android_app_import {
+    name: "MatonScreenshot",
+    optional_uses_libs: [
+        "androidx.window.extensions",
+        "androidx.window.sidecar",
+    ],
+    apk: "apps-built/Screenshot.apk",
+    product_specific: true,
+    privileged: true,
+    preprocessed: true,
+    required: ["privapp-permissions-org.matonos.screenshot"],
+}
+
+android_app_import {
     name: "MatonContacts",
     optional_uses_libs: [
         "androidx.window.extensions",
@@ -134,6 +147,14 @@ prebuilt_etc {
     filename_from_src: true,
     sub_dir: "permissions",
     system_ext_specific: true,
+}
+
+prebuilt_etc {
+    name: "privapp-permissions-org.matonos.screenshot",
+    src: "privapp-permissions/privapp-permissions-org.matonos.screenshot.xml",
+    filename_from_src: true,
+    sub_dir: "permissions",
+    product_specific: true,
 }
 
 prebuilt_etc {

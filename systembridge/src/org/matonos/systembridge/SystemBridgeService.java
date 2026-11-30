@@ -229,6 +229,32 @@ public final class SystemBridgeService extends Service {
             }
         }
 
+        @Override public ParcelFileDescriptor captureScreenshot(int displayId) {
+            enforceAuthorizedCaller("screenshot", "captureScreenshot");
+            try {
+                return ScreenshotChannel.capture(SystemBridgeService.this, displayId);
+            } catch (Exception e) {
+                Log.e(TAG, "Screenshot request failed displayId=" + displayId
+                        + " callerPid=" + Binder.getCallingPid() + " errno="
+                        + (e instanceof android.system.ErrnoException
+                                ? ((android.system.ErrnoException) e).errno : "unavailable"), e);
+                throw new IllegalStateException("Screenshot request failed", e);
+            }
+        }
+
+        @Override public String listVisibleWindows(int displayId) {
+            enforceAuthorizedCaller("screenshot", "listVisibleWindows");
+            try {
+                return ScreenshotChannel.visibleWindows(SystemBridgeService.this, displayId);
+            } catch (Exception e) {
+                Log.e(TAG, "Visible window query failed displayId=" + displayId
+                        + " callerPid=" + Binder.getCallingPid() + " errno="
+                        + (e instanceof android.system.ErrnoException
+                                ? ((android.system.ErrnoException) e).errno : "unavailable"), e);
+                throw new IllegalStateException("Visible window query failed", e);
+            }
+        }
+
         @Override public void subscribe(String target, String topic, IMatonosListener listener) {
             enforceAuthorizedCaller(target, "subscribe:" + topic);
             validateName(target, "target");
@@ -658,7 +684,8 @@ public final class SystemBridgeService extends Service {
 
     private static Set<String> knownTargets() {
         return new HashSet<>(java.util.Arrays.asList("input", "sleep", "wifi", "bluetooth", "audio",
-                "camera", "install", "addons", "status", "display", "trust", "hardware", "system"));
+                "camera", "install", "addons", "status", "display", "trust", "hardware", "system",
+                "screenshot"));
     }
 
     private static void grantTrust(android.content.Context context, String packageName, Set<String> targets) {

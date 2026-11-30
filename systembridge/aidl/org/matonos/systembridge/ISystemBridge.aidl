@@ -14,4 +14,6 @@ interface ISystemBridge {
     String stageUpdate(in String[] names, in ParcelFileDescriptor[] files);
     String finalizeUpdate();
     String getUpdateStatus();
+    ParcelFileDescriptor captureScreenshot(int displayId);
+    String listVisibleWindows(int displayId);
 }

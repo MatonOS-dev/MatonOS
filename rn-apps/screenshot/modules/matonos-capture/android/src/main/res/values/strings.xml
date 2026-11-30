@@ -1,0 +1,8 @@
+<resources>
+    <string name="shortcut_full">Full screen</string>
+    <string name="shortcut_full_long">Capture full screen</string>
+    <string name="shortcut_window">Window</string>
+    <string name="shortcut_window_long">Capture a window</string>
+    <string name="shortcut_region">Region</string>
+    <string name="shortcut_region_long">Capture a region</string>
+</resources>

@@ -1,0 +1,19 @@
+{
+  "expo": {
+    "name": "Screenshot",
+    "slug": "matonos-screenshot",
+    "version": "1.0.0",
+    "scheme": "matonos-screenshot",
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "android": {
+      "package": "org.matonos.screenshot",
+      "versionCode": 1,
+      "permissions": ["org.matonos.permission.SYSTEM_BRIDGE"]
+    },
+    "plugins": ["expo-router", "./plugins/withScreenshot"],
+    "experiments": { "autolinkingModuleResolution": true },
+    "autolinking": { "nativeModulesDir": "./modules" }
+  }
+}

@@ -1,0 +1,11 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="capture-full" android:enabled="true" android:icon="@android:drawable/ic_menu_camera" android:shortcutShortLabel="@string/shortcut_full" android:shortcutLongLabel="@string/shortcut_full_long">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="org.matonos.screenshot" android:targetClass="org.matonos.screenshot.MainActivity" android:data="matonos-screenshot://capture/full" />
+    </shortcut>
+    <shortcut android:shortcutId="capture-window" android:enabled="true" android:icon="@android:drawable/ic_menu_view" android:shortcutShortLabel="@string/shortcut_window" android:shortcutLongLabel="@string/shortcut_window_long">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="org.matonos.screenshot" android:targetClass="org.matonos.screenshot.MainActivity" android:data="matonos-screenshot://capture/window" />
+    </shortcut>
+    <shortcut android:shortcutId="capture-region" android:enabled="true" android:icon="@android:drawable/ic_menu_crop" android:shortcutShortLabel="@string/shortcut_region" android:shortcutLongLabel="@string/shortcut_region_long">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="org.matonos.screenshot" android:targetClass="org.matonos.screenshot.MainActivity" android:data="matonos-screenshot://capture/region" />
+    </shortcut>
+</shortcuts>

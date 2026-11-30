@@ -50,6 +50,9 @@
     <uses-permission android:name="android.permission.MANAGE_DISPLAYS" />
     <uses-permission android:name="android.permission.MODIFY_USER_PREFERRED_DISPLAY_MODE" />
     <uses-permission android:name="android.permission.SET_ORIENTATION" />
+    <!-- screenshot: authorized capture and visible task/window metadata. -->
+    <uses-permission android:name="android.permission.READ_FRAME_BUFFER" />
+    <uses-permission android:name="android.permission.REAL_GET_TASKS" />
     <!-- Controller switching uses BluetoothAdapter enable/disable in this platform-signed bridge. -->
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.BLUETOOTH_PRIVILEGED" />

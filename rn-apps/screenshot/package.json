@@ -1,0 +1,30 @@
+{
+  "name": "matonos-screenshot",
+  "version": "1.0.0",
+  "private": true,
+  "main": "expo-router/entry",
+  "scripts": {
+    "start": "expo start --port 8091",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint app src --max-warnings=0"
+  },
+  "dependencies": {
+    "expo": "57.0.25",
+    "expo-router": "57.0.23",
+    "expo-status-bar": "~57.0.1",
+    "react": "19.2.3",
+    "react-native": "0.86.3",
+    "react-native-reanimated": "4.5.1",
+    "react-native-safe-area-context": "~5.7.0",
+    "react-native-worklets": "0.10.1"
+  },
+  "devDependencies": {
+    "@babel/core": "7.29.7",
+    "@types/react": "19.2.4",
+    "babel-preset-expo": "57.0.13",
+    "eslint": "10.11.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.70.1"
+  },
+  "engines": { "node": "22.x", "npm": "9.x" }
+}
