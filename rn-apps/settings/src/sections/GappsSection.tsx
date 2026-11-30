@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Column, Text, useMaterialColors } from "@expo/ui/jetpack-compose";
+import { Linking } from "react-native";
 import { fillMaxWidth, paddingAll } from "@expo/ui/jetpack-compose/modifiers";
 import { MatonOS } from "../bridge/MatonOS";
 import { ActionButton, SectionHeader, SettingsCard, ToggleRow } from "../components/SettingsUI";
@@ -16,7 +17,8 @@ export function GappsSection() {
     let active = true;
     void MatonOS.getGappsDeviceId().then((value) => {
       if (active) setDeviceId(value);
-    }).catch(() => {
+    }).catch((error: unknown) => {
+      console.error("GSF device ID lookup failed", error);
       if (active) setDeviceId("");
     });
     return () => { active = false; };
@@ -48,6 +50,14 @@ export function GappsSection() {
     }
   };
 
+  const openRegistrationPage = async () => {
+    try {
+      await Linking.openURL("https://www.google.com/android/uncertified/");
+    } catch (error) {
+      console.error("Could not open Google's device registration page", error);
+    }
+  };
+
   const controls = acknowledged ? (
     <>
       <ActionButton label={copy.gappsSelect} onClick={() => void chooseAndInstall()} enabled={!busy} />
@@ -74,6 +84,7 @@ export function GappsSection() {
         <Text style={{ typography: "bodySmall" }} color={colors.onSurfaceVariant}>
           {copy.gappsDeviceIdHelp}
         </Text>
+        <ActionButton label={copy.gappsRegistrationPage} variant="text" onClick={() => void openRegistrationPage()} />
       </SettingsCard>
     </Column>
   );

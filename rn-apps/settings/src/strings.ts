@@ -13,6 +13,7 @@ const en = {
   gappsUninstall: "Uninstall GApps updates",
   gappsDeviceId: "Device ID for uncertified-device registration",
   gappsDeviceIdHelp: "GSF ID for Google's uncertified-device registration. It appears after Google Services Framework is installed and has started once. MatonOS does not certify this device or affect Play Integrity.",
+  gappsRegistrationPage: "Open Google's registration page",
   gappsBusy: "Checking and installing user-supplied APKs…",
   gappsIdle: "No GApps operation is running.",
   gappsCancelled: "Selection cancelled.",

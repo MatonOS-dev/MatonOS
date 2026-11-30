@@ -356,7 +356,7 @@ public final class GappsInstaller {
             String value = cursor.getString(1);
             return value == null ? "" : value;
         } catch (SecurityException | IllegalArgumentException e) {
-            android.util.Log.i("MatonGapps", "GSF ID unavailable: " + e.getMessage());
+            android.util.Log.e("MatonGapps", "GSF ID lookup failed", e);
             return "";
         }
     }
