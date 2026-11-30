@@ -803,3 +803,8 @@ happened on live133. Instead, on live136 I reloaded hwsim by hand with
 - 193b built OK 21:43 (59 min). 22:25: ~/matonos/vm/live193 = live.img (193b) + target.img/vars.fd moved from live191
   (keeps /data: Firefox etc.); live UI VM up (cmd-ui.txt) for user to run installer repair/upgrade. Then boot
   cmd-lan.txt and fix VM LAN (Android drops eth1 since slirp eth0 wins) before AirPlay test. Delete live191 dir after.
+- 22:35: 193b installed over 191's disk (user ran installer); live191 deleted; ~/matonos/vm/live193 is the one booting image.
+  VM LAN recipe (Android keeps one wired network, slirp eth0 won and eth1 lost DHCP): cmd-lan.txt now has
+  `-device vhost-vsock-pci,guest-cid=3` (host: sudo chown hanro50 /dev/vhost-vsock after each host boot); adb root
+  via localhost:5560, `setprop service.adb.listen_addrs tcp:5555,vsock:5555; stop adbd; start adbd`,
+  `adb connect vsock:3:5555`, then `ip link set eth0 down` → eth1 holds 192.168.0.9. Use adb -s vsock:3:5555 after.
