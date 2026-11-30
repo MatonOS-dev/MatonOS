@@ -150,8 +150,20 @@ while IFS=$'\t' read -r key_id project_rel task apk_name; do
     continue
   fi
   if [[ $expo == 1 ]]; then
-    info "Preparing Expo project $key_id (npm ci, expo prebuild)"
-    (cd "$project" && npm ci --ignore-scripts --no-audit --no-fund) || die "npm ci failed for $key_id"
+    # npm ci wipes node_modules, and with it every library's Gradle/CMake
+    # outputs; only reinstall when the lockfile changed.
+    lock_hash=$(sha256sum "$project/package-lock.json" | cut -d' ' -f1)
+    if [[ ! -f $project/node_modules/.maton-lock || $(<"$project/node_modules/.maton-lock") != "$lock_hash" ]]; then
+      info "Installing npm dependencies for $key_id (npm ci)"
+      (cd "$project" && npm ci --ignore-scripts --no-audit --no-fund) || die "npm ci failed for $key_id"
+      printf '%s' "$lock_hash" > "$project/node_modules/.maton-lock"
+    fi
+    # expo prebuild --clean regenerates android/ (dropping its build outputs);
+    # only when the native config can have changed.
+    prebuild_hash=$( (cd "$project" && find app.json plugins package-lock.json -type f -print0 | sort -z | xargs -0 sha256sum) | sha256sum | cut -d' ' -f1)
+    prebuild=1
+    [[ -x $project/android/gradlew && -f $project/android/.maton-prebuild &&
+       $(<"$project/android/.maton-prebuild") == "$prebuild_hash" ]] && prebuild=0
   fi
 
   # Optional hidden/system API fallback. The jar is compile-only and excluded
@@ -177,11 +189,15 @@ while IFS=$'\t' read -r key_id project_rel task apk_name; do
     export MATON_SIGNING_KEY_ALIAS=$KEY_ALIAS MATON_SIGNING_KEY_PASSWORD=$keypass
     export MATON_FRAMEWORK_STUB_JAR=$framework_stub
     if [[ $expo == 1 ]]; then
-      CI=1 npx expo prebuild --platform android --clean --no-install
-      [[ -x android/gradlew ]] || die "Expo prebuild did not generate android/gradlew for $key_id"
-      ./android/gradlew -p android --no-daemon --max-workers "$APP_JOBS" --stacktrace "$task"
-    elif [[ -n $GRADLE ]]; then "$GRADLE" --no-daemon --max-workers "$APP_JOBS" --stacktrace "$task"
-    else "$project/gradlew" --no-daemon --max-workers "$APP_JOBS" --stacktrace "$task"
+      if [[ $prebuild == 1 ]]; then
+        info "Generating android/ for $key_id (expo prebuild --clean)"
+        CI=1 npx expo prebuild --platform android --clean --no-install
+        [[ -x android/gradlew ]] || die "Expo prebuild did not generate android/gradlew for $key_id"
+        printf '%s' "$prebuild_hash" > android/.maton-prebuild
+      fi
+      ./android/gradlew -p android --no-daemon --build-cache --max-workers "$APP_JOBS" --stacktrace "$task"
+    elif [[ -n $GRADLE ]]; then "$GRADLE" --no-daemon --build-cache --max-workers "$APP_JOBS" --stacktrace "$task"
+    else "$project/gradlew" --no-daemon --build-cache --max-workers "$APP_JOBS" --stacktrace "$task"
     fi
   )
   apk_root=$project; if [[ $expo == 1 ]]; then apk_root=$project/android/app; fi
