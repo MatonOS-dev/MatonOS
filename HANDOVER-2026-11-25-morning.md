@@ -745,3 +745,16 @@ happened on live133. Instead, on live136 I reloaded hwsim by hand with
 - Open: the check returns 400 "Missing field: update_id". The contract requires the device's current update_id, but nothing on the device knows it and updater/UpdateService.ts (user-owned) doesn't send it. Proposed: bake ro.matonos.update_id at build time (the publisher uses the same number) and have the client send it. Waiting for the user.
 - One booting image is now ~/matonos/vm/live189 (live188 deleted).
 - Display arrangement: already implemented (DisplayChannel set_position + Left/Right/Above/Below buttons for each non-primary monitor). Not testable headless: with max_outputs=2 and egl-headless, the 2nd connector is "disconnected". ~/matonos/vm/live189/cmd-2out.txt is ready for a gtk test. Waiting for user: update_id property, side buttons vs drag view.
+
+## 2026-11-30 afternoon (user present)
+- update_id: Settings sends update_id = Build.TIME/1000 (af88d5a0). OTA server: `main` channel added
+  (-> 1795384377, backup channels.json.bak-1130); server now offers only NEWER builds (mgmt-server 094a50a,
+  service restarted; it offered a downgrade before).
+- Settings restructure (all pushed, Settings-only builds via logs/st.sh): Display + Sleep ("Suspend and power
+  savings") + graphics renderer now inside Hardware; Security card under About; Display/Security/Sleep routes
+  gone; System components row styled like app entries; About Build row aligned; UI scale keeps the page
+  (configChanges density); Audio card renamed.
+- Needs image build 190: live caption switching (b8b54df8, MatonSystemUI) + tray disabled with Linux off
+  (c7dfbd3b, systembridge).
+- Open: security patch level stays 2026-06-05 until AOSP security sync (suggested, not queued);
+  publish 190 to test a real OTA download (awaiting user).
