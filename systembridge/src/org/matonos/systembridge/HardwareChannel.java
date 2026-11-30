@@ -23,10 +23,13 @@ final class HardwareChannel extends IChannel.Stub {
     @Override public String call(String command, String jsonArgs) {
         if ("security".equals(command)) return security();
         if ("network_speakers".equals(command)) return NetworkSpeakerDiscovery.discovered;
-        if ("network_speaker_retry".equals(command)) {
+        if ("network_speaker_setup".equals(command)) {
             NetworkSpeakerDiscovery discovery = NetworkSpeakerDiscovery.active;
             if (discovery == null) throw new IllegalStateException("network speaker discovery not running");
-            discovery.retry();
+            String id;
+            try { id = new JSONObject(jsonArgs).getString("id"); }
+            catch (JSONException e) { throw new IllegalArgumentException("network_speaker_setup needs an id", e); }
+            discovery.setUp(id);
             return "{}";
         }
         if (!"summary".equals(command)) throw new IllegalArgumentException("unknown hardware command: " + command);

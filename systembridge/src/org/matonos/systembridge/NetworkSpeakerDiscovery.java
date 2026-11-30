@@ -22,6 +22,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -188,13 +190,13 @@ final class NetworkSpeakerDiscovery {
             channel = IChannel.Stub.asInterface(binder);
             send("network_reset", new JSONObject());
         }
-        // Only the speaker the user picked in Settings gets a sink; the rest are listed, never contacted.
-        String chosen = Settings.Secure.getString(context.getContentResolver(), "matonos_audio_output");
+        // Only speakers set up under Remote speakers get a sink; the rest are listed, never contacted.
+        Set<String> setUp = setUpSpeakers();
         Map<String, JSONObject> discoveredById = new HashMap<>(), desired = new HashMap<>();
         for (Entry entry : entries.values()) if (entry.properties != null) {
             String id = entry.properties.optString("id");
             discoveredById.put(id, entry.properties);
-            if (halAddress(entry.properties.optString("node.name")).equals(chosen)) desired.put(id, entry.properties);
+            if (setUp.contains(halAddress(entry.properties.optString("node.name")))) desired.put(id, entry.properties);
         }
         for (String old : published.keySet()) if (!desired.containsKey(old)) sendRemove(old);
         // Replay repairs restarts; duplicates across service types/networks share a sink id.
@@ -206,18 +208,34 @@ final class NetworkSpeakerDiscovery {
         JSONArray list = new JSONArray();
         for (JSONObject props : discoveredById.values()) {
             try {
-                list.put(new JSONObject().put("id", halAddress(props.getString("node.name")))
-                        .put("name", props.optString("node.description")));
+                String address = halAddress(props.getString("node.name"));
+                list.put(new JSONObject().put("id", address)
+                        .put("name", props.optString("node.description")).put("setUp", setUp.contains(address)));
             } catch (JSONException e) { Log.e(TAG, "speaker list entry failed id=" + props.optString("id"), e); }
         }
         discovered = list.toString();
 
     }
-    /** Re-evaluates which speaker gets a sink after the chosen output changes. */
-    void refresh() { if (handler != null) handler.post(this::publish); }
-    /** The user picked a speaker in Settings: give a failed one another try. */
-    void retry() { if (handler != null) handler.post(() -> { attempt++; publish(); }); }
-    /** Discovered speakers as [{id, name}], for Settings; includes ones apps can't see yet. */
+    /** Remote speakers tap: remember the speaker and (re)connect it; a failed one gets another try. */
+    void setUp(String address) {
+        if (handler == null) return;
+        handler.post(() -> {
+            Set<String> setUp = setUpSpeakers();
+            setUp.add(address);
+            Settings.Secure.putString(context.getContentResolver(), SET_UP_SETTING, String.join(",", setUp));
+            attempt++;
+            publish();
+        });
+    }
+    /** HAL addresses of the speakers the user set up, kept across reboots. */
+    private Set<String> setUpSpeakers() {
+        String value = Settings.Secure.getString(context.getContentResolver(), SET_UP_SETTING);
+        Set<String> result = new TreeSet<>();
+        if (value != null) for (String item : value.split(",")) if (!item.isEmpty()) result.add(item);
+        return result;
+    }
+    static final String SET_UP_SETTING = "matonos_network_speakers";
+    /** Discovered speakers as [{id, name, setUp}], for Settings; includes ones apps can't see yet. */
     static volatile String discovered = "[]";
 
     /** The HAL's device address for a node: FNV-1a of node.name as a.b.c.d (ModulePipeWire.cpp). */

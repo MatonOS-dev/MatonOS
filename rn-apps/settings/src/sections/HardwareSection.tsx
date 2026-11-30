@@ -28,12 +28,18 @@ type RadioDevice = {
   name?: string;
   bus?: string;
 };
+type RemoteSpeaker = { id: string; name: string; setUp: boolean; connected: boolean };
+function speakerStatus(speaker: RemoteSpeaker) {
+  if (speaker.connected) return copy.speakerConnected;
+  if (speaker.setUp) return copy.speakerReconnect;
+  return copy.speakerSetUp;
+}
 export function HardwareSection() {
   const colors = useMaterialColors();
   const [hardware, setHardware] = useState<HardwareState | null>(null);
   const [defaultOutput, setDefaultOutput] = useState("");
   const [audioDevices, setAudioDevices] = useState<Array<{ id: string; name: string; multiplier: number }>>([]);
-  const [offlineSpeakers, setOfflineSpeakers] = useState<Array<{ id: string; name: string }>>([]);
+  const [remoteSpeakers, setRemoteSpeakers] = useState<RemoteSpeaker[]>([]);
   const [wifiDevices, setWifiDevices] = useState<RadioDevice[] | null>(null);
   const [bluetoothDevices, setBluetoothDevices] = useState<RadioDevice[] | null>(null);
   const router = useRouter();
@@ -58,15 +64,15 @@ export function HardwareSection() {
       console.error("audio device list read failed", error);
     }
     setAudioDevices(devices);
-    // Discovered network speakers that are not usable yet: apps can't see them, Settings can.
+    // Every speaker discovered nearby; set-up ones that connected are also in the output list.
     try {
       const result = await MatonOS.call("hardware", "network_speakers");
-      const speakers = result.available ? (JSON.parse(result.value) as Array<{ id: string; name: string }>) : [];
+      const speakers = result.available ? (JSON.parse(result.value) as Array<{ id: string; name: string; setUp: boolean }>) : [];
       const usable = new Set(devices.map((device) => device.id));
-      setOfflineSpeakers(speakers.filter((speaker) => !usable.has(speaker.id)));
+      setRemoteSpeakers(speakers.map((speaker) => ({ ...speaker, connected: usable.has(speaker.id) })));
     } catch (error) {
       console.error("network speaker list read failed", error);
-      setOfflineSpeakers([]);
+      setRemoteSpeakers([]);
     }
     for (const [target, setDevices] of [
       ["wifi", setWifiDevices],
@@ -136,16 +142,19 @@ export function HardwareSection() {
     : hardware.battery.present
       ? `${hardware.battery.level}%${hardware.battery.charging ? " · charging" : ""}`
       : copy.notDetected;
-  // Every pick also retries the chosen network speaker: one that isn't accepting audio is only
-  // contacted again when picked here (or when it re-announces). Harmless for local outputs.
   const chooseOutput = (id: string) => {
     setDefaultOutput(id);
-    Hardware.setDefaultAudioOutput(id)
-      .then(() => MatonOS.call("hardware", "network_speaker_retry"))
+    Hardware.setDefaultAudioOutput(id).catch((error) => console.error(`default audio output save failed id=${id}`, error));
+  };
+  // Setup remembers the speaker and connects it; tapping a set-up one that isn't connected tries again.
+  // The sink shows up in the output list once the speaker accepts the connection.
+  const setUpSpeaker = (id: string) => {
+    MatonOS.call("hardware", "network_speaker_setup", { id })
       .then((result) => {
-        if (!result.available) console.error(`network speaker retry unavailable: ${result.reason}`);
+        if (!result.available) console.error(`network speaker setup unavailable: ${result.reason}`);
       })
-      .catch((error) => console.error(`audio output pick failed id=${id}`, error));
+      .catch((error) => console.error(`network speaker setup failed id=${id}`, error))
+      .finally(() => setTimeout(() => void refreshHardware(), 3000));
   };
   const audioDeviceRows = audioDevices.map((device) => (
     <Row key={device.id} modifiers={[fillMaxWidth()]} verticalAlignment="center">
@@ -166,27 +175,25 @@ export function HardwareSection() {
       </Column>
     </Row>
   ));
-  for (const speaker of offlineSpeakers) {
-    audioDeviceRows.push(
-      <Row key={speaker.id} modifiers={[fillMaxWidth()]} verticalAlignment="center">
-        <RadioButton
-          selected={speaker.id === defaultOutput}
-          onClick={() => chooseOutput(speaker.id)}
-          colors={{ selectedColor: colors.primary, unselectedColor: colors.outline }}
-        />
-        <Column modifiers={[weight(1)]} verticalArrangement={{ spacedBy: 6 }}>
-          <SliderLabel text={speaker.name} />
-          <Text style={{ typography: "bodySmall" }} color={colors.onSurfaceVariant}>
-            {copy.speakerUnavailable}
-          </Text>
-        </Column>
-      </Row>,
-    );
-  }
   if (audioDeviceRows.length === 0) {
     audioDeviceRows.push(
       <Text key="none" style={{ typography: "bodySmall" }} color={colors.onSurfaceVariant}>
         {copy.noAudioDevices}
+      </Text>,
+    );
+  }
+  const remoteSpeakerRows = remoteSpeakers.map((speaker) => (
+    <StatusRow
+      key={speaker.id}
+      label={speaker.name}
+      value={speakerStatus(speaker)}
+      onClick={() => setUpSpeaker(speaker.id)}
+    />
+  ));
+  if (remoteSpeakerRows.length === 0) {
+    remoteSpeakerRows.push(
+      <Text key="none" style={{ typography: "bodySmall" }} color={colors.onSurfaceVariant}>
+        {copy.noRemoteSpeakers}
       </Text>,
     );
   }
@@ -278,6 +285,9 @@ export function HardwareSection() {
         <SettingsCard title={copy.audio}>
           <StatusRow label={copy.audioOutput} value={audioStatus} />
           {audioDeviceRows}
+        </SettingsCard>
+        <SettingsCard title={copy.remoteSpeakers}>
+          {remoteSpeakerRows}
         </SettingsCard>
         <SettingsCard title={copy.camera}>
           <StatusRow label={copy.connectedCameras} value={cameraCount} />
