@@ -35,11 +35,6 @@
 /dev/block/platform/[^/]+/by-name/addons_[ab] u:object_r:matonos_addons_block_device:s0
 # install: partition writers are labeled specifically instead of using the
 # generic block_device type forbidden to vendor domains by platform policy.
-# Whole disks use a read-only type for SMART health; partitions keep the install label.
-/dev/block/nvme[0-9]+n[0-9]+ u:object_r:matonos_diskhealth_block_device:s0
-/dev/block/sd[a-z]+ u:object_r:matonos_diskhealth_block_device:s0
-/dev/block/vd[a-z]+ u:object_r:matonos_diskhealth_block_device:s0
-/dev/block/mmcblk[0-9]+ u:object_r:matonos_diskhealth_block_device:s0
 /dev/block/(nvme[0-9]+n[0-9]+(p[0-9]+)?|mmcblk[0-9]+(p[0-9]+)?|sd[a-z]+[0-9]*|vd[a-z]+[0-9]*) u:object_r:matonos_install_block_device:s0
 # Stable labels for both physical and fallback DRM interfaces. In particular,
 # vgem's render node must be usable by the stock allocator and Mesa SP-HAL.

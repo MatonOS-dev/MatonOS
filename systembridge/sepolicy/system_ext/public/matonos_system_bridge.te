@@ -15,5 +15,4 @@ type sysfs_matonos_pci_id, fs_type, sysfs_type;
 # ALSA UCM DMI matching (laptop card profiles).
 type sysfs_matonos_product_name, fs_type, sysfs_type;
 type ntsync_device, dev_type, mlstrustedobject;
-type matonos_diskhealth_block_device, dev_type;
 system_public_prop(matonos_systembridge_uid_prop)

@@ -3,14 +3,14 @@ app_domain(matonos_system_bridge)
 # The app holds INTERNET; NetworkSpeakerDiscovery resolves interface indexes via netlink.
 net_domain(matonos_system_bridge)
 
-# Disk SMART worker; it receives only whole-disk read-only nodes and the bridge socket.
+# Disk SMART worker; read-only open of disk nodes (no write perms) and the bridge socket.
 type matonos_diskhealth, domain;
 type matonos_diskhealth_exec, exec_type, system_file_type, file_type;
 type matonos_diskhealth_socket, file_type, coredomain_socket;
 typeattribute matonos_diskhealth coredomain;
 init_daemon_domain(matonos_diskhealth)
-allow matonos_diskhealth matonos_diskhealth_block_device:blk_file { open read getattr ioctl };
-allowxperm matonos_diskhealth matonos_diskhealth_block_device:blk_file ioctl { 0x2285 0xc0484e41 };
+allow matonos_diskhealth matonos_install_block_device:blk_file { open read getattr ioctl };
+allowxperm matonos_diskhealth matonos_install_block_device:blk_file ioctl { 0x2285 0x4e41 };
 # NVMe admin commands require CAP_SYS_ADMIN; ATA SG_IO passthrough requires CAP_SYS_RAWIO.
 allow matonos_diskhealth self:capability { sys_admin sys_rawio };
 allow matonos_diskhealth matonos_diskhealth_socket:sock_file { getattr read write };

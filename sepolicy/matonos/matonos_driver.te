@@ -72,7 +72,6 @@ get_prop(matonos_addon_manager, exported_default_prop)
 # The standard loader reads image-labeled module files through vendor_file_type.
 allow vendor_modprobe vendor_addon_module_file:system module_load;
 allow matonos_driver_helper matonos_install_block_device:blk_file rw_file_perms;
-allow matonos_driver_helper matonos_diskhealth_block_device:blk_file rw_file_perms;
 allow matonos_driver_helper dm_device:chr_file { open read write ioctl getattr };
 allow matonos_driver_helper matonos_install_mount_file:dir { search getattr write add_name remove_name create mounton };
 allow matonos_driver_helper matonos_install_mount_file:dir { relabelto relabelfrom };
