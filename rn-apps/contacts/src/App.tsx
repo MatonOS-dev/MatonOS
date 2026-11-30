@@ -195,6 +195,15 @@ function App(): React.JSX.Element {
     </View>
   ));
 
+  const detailRows = selected ? [
+    ...(selected.phoneNumbers ?? []).map((item, index) => <DetailRow key={`phone-${index}`} label={item.label ?? 'Phone'} value={item.number ?? ''} onPress={() => void openLink(`tel:${item.number ?? ''}`)} secondAction={() => void openLink(`sms:${item.number ?? ''}`)} />),
+    ...(selected.emails ?? []).map((item, index) => <DetailRow key={`email-${index}`} label={item.label ?? 'Email'} value={item.email ?? ''} onPress={() => void openLink(`mailto:${item.email ?? ''}`)} />),
+    ...(selected.addresses ?? []).map((item, index) => <DetailRow key={`address-${index}`} label="Address" value={[item.street, item.city, item.region, item.postalCode, item.country].filter(Boolean).join(', ')} />),
+    ...(selected.birthday ? [<DetailRow key="birthday" label="Birthday" value={dateText(selected.birthday)} />] : []),
+    ...(selected.note ? [<DetailRow key="note" label="Notes" value={selected.note} />] : []),
+  ] : [];
+  const hasDetails = Boolean(selected && (selected.phoneNumbers?.length || selected.emails?.length || selected.addresses?.length || selected.birthday || selected.note));
+
   const permissionGranted = permission?.granted ?? false;
   return (
     <Host style={{ flex: 1, width: '100%', height: '100%' }}>
@@ -214,12 +223,8 @@ function App(): React.JSX.Element {
               <View style={styles.modalTop}><Pressable onPress={() => setSelected(null)}><Text style={styles.back}>‹</Text></Pressable><View style={styles.modalActions}><Pressable onPress={() => void toggleFavorite(selected)}><Text style={styles.actionText}>{selected.isFavorite ? '★' : '☆'}</Text></Pressable><Pressable onPress={() => beginEdit(selected)}><Text style={styles.actionText}>Edit</Text></Pressable><Pressable onPress={() => remove(selected)}><Text style={[styles.actionText, { color: colors.danger }]}>Delete</Text></Pressable></View></View>
               <ScrollView contentContainerStyle={styles.detail}>
                 <Avatar contact={selected} large /><Text style={styles.detailName}>{contactName(selected)}</Text>
-                {selected.phoneNumbers?.map((item, index) => <DetailRow key={`phone-${index}`} label={item.label ?? 'Phone'} value={item.number ?? ''} onPress={() => void openLink(`tel:${item.number ?? ''}`)} secondAction={() => void openLink(`sms:${item.number ?? ''}`)} />)}
-                {selected.emails?.map((item, index) => <DetailRow key={`email-${index}`} label={item.label ?? 'Email'} value={item.email ?? ''} onPress={() => void openLink(`mailto:${item.email ?? ''}`)} />)}
-                {selected.addresses?.map((item, index) => <DetailRow key={`address-${index}`} label="Address" value={[item.street, item.city, item.region, item.postalCode, item.country].filter(Boolean).join(', ')} />)}
-                {selected.birthday ? <DetailRow label="Birthday" value={dateText(selected.birthday)} /> : null}
-                {selected.note ? <DetailRow label="Notes" value={selected.note} /> : null}
-                {!selected.phoneNumbers?.length && !selected.emails?.length && !selected.addresses?.length && !selected.birthday && !selected.note ? <Text style={styles.emptyBody}>No additional details</Text> : null}
+                {detailRows}
+                {!hasDetails ? <Text style={styles.emptyBody}>No additional details</Text> : null}
               </ScrollView>
             </> : null}
           </View>
