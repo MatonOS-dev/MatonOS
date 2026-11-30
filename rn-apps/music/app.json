@@ -1,0 +1,23 @@
+{
+  "expo": {
+    "name": "Music",
+    "slug": "matonos-music",
+    "version": "1.0.0",
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "android": {
+      "package": "org.matonos.music",
+      "versionCode": 1
+    },
+    "plugins": [
+      ["expo-audio", { "enableBackgroundPlayback": true }],
+      ["expo-media-library", { "granularPermissions": ["audio"] }],
+      "expo-splash-screen",
+      "expo-router",
+      "expo-status-bar"
+    ],
+    "experiments": { "autolinkingModuleResolution": true },
+    "scheme": "matonos-music"
+  }
+}
