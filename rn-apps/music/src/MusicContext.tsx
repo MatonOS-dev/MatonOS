@@ -1,9 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { File, Paths } from "expo-file-system";
 import { useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync, type AudioPlayer } from "expo-audio";
-import { AssetField, MediaType, Query, requestPermissionsAsync, getPermissionsAsync, type Asset } from "expo-media-library";
+import { requestPermissionsAsync, getPermissionsAsync } from "expo-media-library";
+import { addLibraryChangedListener, albumArt, listSongs, type Song as MediaSong } from "../modules/matonos-media/src";
 
-type Song = { id: string; uri: string; title: string; artist: string; album: string; artwork?: string };
+type Song = MediaSong & { uri: string; artwork?: string };
 type MusicContextValue = {
   songs: Song[]; permission: boolean | null; loading: boolean; requestAccess: () => Promise<void>;
   queue: Song[]; index: number; current: Song | null; isPlaying: boolean; duration: number; currentTime: number;
@@ -12,13 +13,7 @@ type MusicContextValue = {
   repeat: "off" | "all" | "one"; cycleRepeat: () => void; player: AudioPlayer; openPlayer: boolean; setOpenPlayer: (value: boolean) => void;
 };
 const Context = createContext<MusicContextValue | null>(null);
-const unknownArtist = "Unknown artist";
 function logError(context: string, error: unknown) { console.error(`[Music] ${context}`, error); }
-async function assetToSong(asset: Asset): Promise<Song> {
-  const [uri, filename] = await Promise.all([asset.getUri(), asset.getFilename()]);
-  const title = filename.replace(/\.[^.]+$/, "");
-  return { id: asset.id, uri, title, artist: unknownArtist, album: "Unknown album" };
-}
 export function MusicProvider({ children }: { children: ReactNode }) {
   const [songs, setSongs] = useState<Song[]>([]);
   const [permission, setPermission] = useState<boolean | null>(null);
@@ -42,9 +37,14 @@ export function MusicProvider({ children }: { children: ReactNode }) {
       const granted = response.granted;
       setPermission(granted);
       if (!granted) { setSongs([]); return; }
-      const assets = await new Query().eq(AssetField.MEDIA_TYPE, MediaType.AUDIO).exe();
-      const loaded = await Promise.all(assets.map(assetToSong));
-      loaded.sort((a, b) => a.title.localeCompare(b.title));
+      const rows = await listSongs();
+      const artworkByAlbum = new Map<string, Promise<string | null>>();
+      const loaded = await Promise.all(rows.map(async (song) => {
+        if (!artworkByAlbum.has(song.albumId)) artworkByAlbum.set(song.albumId, albumArt(song.albumId, 256));
+        const artwork = await artworkByAlbum.get(song.albumId);
+        return { ...song, uri: song.contentUri, title: song.title || song.contentUri, artist: song.artist || "Unknown artist", album: song.album || "Unknown album", artwork: artwork ?? undefined };
+      }));
+      loaded.sort((a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: "base" }));
       setSongs(loaded);
     } catch (error) { logError("loading device music library failed", error); }
     finally { setLoading(false); }
@@ -53,7 +53,8 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     void setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: "doNotMix" })
       .catch((error: unknown) => logError("configuring background audio failed", error));
     const timer = setTimeout(() => void loadSongs(true), 0);
-    return () => clearTimeout(timer);
+    const subscription = addLibraryChangedListener(() => { void loadSongs(false); });
+    return () => { clearTimeout(timer); subscription.remove(); };
   }, []);
   useEffect(() => {
     if (loading || permission !== true || restored.current) return;

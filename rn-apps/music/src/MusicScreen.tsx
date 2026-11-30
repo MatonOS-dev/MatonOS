@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { FlatList, Pressable, SafeAreaView, TextInput, View, useColorScheme } from "react-native";
+import { FlatList, Image, Pressable, SafeAreaView, TextInput, View, useColorScheme } from "react-native";
 import { Button, FilledTonalButton, IconButton, Slider, Text, useMaterialColors } from "@expo/ui/jetpack-compose";
 import { fillMaxWidth } from "@expo/ui/jetpack-compose/modifiers";
 import { useMusic } from "./MusicContext";
@@ -7,7 +7,8 @@ import { useMusic } from "./MusicContext";
 type Tab = "Songs" | "Albums" | "Artists";
 const tabs: Tab[] = ["Songs", "Albums", "Artists"];
 const titleText = { fontSize: 27, fontWeight: "700" as const, marginBottom: 14 };
-function artistAlbum(song: { artist: string; album: string }, tab: Tab) { return tab === "Albums" ? song.album : song.artist; }
+function groupKey(song: { artist: string; albumId: string }, tab: Tab) { return tab === "Albums" ? `album:${song.albumId}` : `artist:${song.artist}`; }
+function groupTitle(song: { artist: string; album: string }, tab: Tab) { return tab === "Albums" ? song.album : song.artist; }
 function formatTime(seconds: number) {
   if (!Number.isFinite(seconds)) return "0:00";
   const value = Math.max(0, Math.floor(seconds));
@@ -26,14 +27,19 @@ export function MusicScreen() {
   const [tab, setTab] = useState<Tab>("Songs");
   const [search, setSearch] = useState("");
   const [group, setGroup] = useState<string | null>(null);
+  const activeGroup = group ? music.songs.find((song) => groupKey(song, tab) === group) : null;
   const entries = useMemo(() => {
     const filtered = music.songs.filter((song) => {
       const match = `${song.title} ${song.artist} ${song.album}`.toLocaleLowerCase().includes(search.toLocaleLowerCase());
-      const groupMatch = !group || artistAlbum(song, tab) === group;
+      const groupMatch = !group || groupKey(song, tab) === group;
       return match && groupMatch;
     });
-    if (tab === "Songs" || group) return filtered;
-    return [...new Map(filtered.map((song) => [artistAlbum(song, tab), song])).values()];
+    if (tab === "Songs" || group) {
+      return tab === "Albums" && group
+        ? [...filtered].sort((a, b) => (a.track % 1000) - (b.track % 1000) || a.title.localeCompare(b.title))
+        : filtered;
+    }
+    return [...new Map(filtered.map((song) => [groupKey(song, tab), song])).values()];
   }, [music.songs, search, tab, group]);
   const background = scheme === "dark" ? "#141218" : "#fffbff";
   const rowBackground = scheme === "dark" ? "#211f26" : "#f4eff7";
@@ -45,7 +51,7 @@ export function MusicScreen() {
   ));
   const header = (
     <View style={{ paddingHorizontal: 20, paddingTop: 16 }}>
-      <MusicText style={titleText}>{group ? group : "Music"}</MusicText>
+      <MusicText style={titleText}>{activeGroup ? groupTitle(activeGroup, tab) : "Music"}</MusicText>
       {group ? <Button onClick={() => setGroup(null)}><Text>Back to {tab.toLowerCase()}</Text></Button> : null}
       <TextInput value={search} onChangeText={setSearch} placeholder="Search songs, artists, albums" placeholderTextColor={colors.onSurfaceVariant}
         style={{ backgroundColor: rowBackground, color: colors.onSurface, borderRadius: 28, paddingHorizontal: 18, paddingVertical: 13, marginBottom: 16 }} />
@@ -62,13 +68,14 @@ export function MusicScreen() {
     </View>
   );
   const renderItem = ({ item }: { item: (typeof entries)[number] }) => {
-    const primary = groupRows ? artistAlbum(item, tab) : item.title;
-    const secondary = groupRows ? `${item.artist} · ${item.album}` : `${item.artist} · ${item.album}`;
-    const tap = () => groupRows ? setGroup(artistAlbum(item, tab)) : music.playQueue(entries, entries.findIndex((song) => song.id === item.id));
+    const primary = groupRows ? groupTitle(item, tab) : item.title;
+    const secondary = groupRows ? (tab === "Albums" ? item.artist : item.album) : `${item.artist} · ${item.album}`;
+    const tap = () => groupRows ? setGroup(groupKey(item, tab)) : music.playQueue(entries, entries.findIndex((song) => song.id === item.id));
     return <Pressable onPress={tap} style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 20, paddingVertical: 11, gap: 14 }}>
-      <View style={{ width: 48, height: 48, borderRadius: 12, backgroundColor: rowBackground, alignItems: "center", justifyContent: "center" }}>
-        <MusicText style={{ fontSize: 23 }}>{groupRows ? "◉" : "♫"}</MusicText>
-      </View>
+      {item.artwork ? <Image source={{ uri: item.artwork }} style={{ width: 48, height: 48, borderRadius: 12 }} /> :
+        <View style={{ width: 48, height: 48, borderRadius: 12, backgroundColor: rowBackground, alignItems: "center", justifyContent: "center" }}>
+          <MusicText style={{ fontSize: 23 }}>{groupRows ? "◉" : "♫"}</MusicText>
+        </View>}
       <View style={{ flex: 1, borderBottomWidth: 0.5, borderBottomColor: colors.outlineVariant, paddingBottom: 11 }}>
         <MusicText style={{ fontSize: 16, fontWeight: "500" }}>{primary}</MusicText>
         <MusicText style={{ color: colors.onSurfaceVariant, marginTop: 3 }}>{secondary}</MusicText>
@@ -76,6 +83,7 @@ export function MusicScreen() {
     </Pressable>;
   };
   const miniPlayer = music.current ? <Pressable onPress={() => music.setOpenPlayer(true)} style={{ position: "absolute", bottom: 8, left: 12, right: 12, backgroundColor: colors.surfaceContainerHigh, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 12 }}>
+    {music.current.artwork ? <Image source={{ uri: music.current.artwork }} style={{ width: 44, height: 44, borderRadius: 10 }} /> : null}
     <View style={{ flex: 1 }}><MusicText style={{ fontWeight: "600" }}>{music.current.title}</MusicText><MusicText style={{ color: colors.onSurfaceVariant }}>{music.current.artist}</MusicText></View>
     <IconButton onClick={music.toggle}><Text>{music.isPlaying ? "Ⅱ" : "▶"}</Text></IconButton>
     <IconButton onClick={music.next}><Text>⏭</Text></IconButton>
@@ -85,7 +93,8 @@ export function MusicScreen() {
       <IconButton onClick={() => music.setOpenPlayer(false)}><Text>⌄</Text></IconButton><MusicText style={{ fontWeight: "600" }}>NOW PLAYING</MusicText><View style={{ width: 40 }} />
     </View>
     <View style={{ alignItems: "center", gap: 20 }}>
-      <View style={{ width: 280, height: 280, borderRadius: 24, backgroundColor: colors.surfaceContainerHigh, justifyContent: "center", alignItems: "center" }}><MusicText style={{ fontSize: 76 }}>♫</MusicText></View>
+      {music.current.artwork ? <Image source={{ uri: music.current.artwork }} style={{ width: 280, height: 280, borderRadius: 24 }} /> :
+        <View style={{ width: 280, height: 280, borderRadius: 24, backgroundColor: colors.surfaceContainerHigh, justifyContent: "center", alignItems: "center" }}><MusicText style={{ fontSize: 76 }}>♫</MusicText></View>}
       <View style={{ alignItems: "center", gap: 6 }}><MusicText style={{ fontSize: 23, fontWeight: "700", textAlign: "center" }}>{music.current.title}</MusicText><MusicText style={{ fontSize: 17, color: colors.onSurfaceVariant }}>{music.current.artist}</MusicText></View>
     </View>
     <View style={{ gap: 10 }}>
