@@ -29,7 +29,6 @@ import { usePathname, useRouter } from "expo-router";
 import { MatonOS } from "../bridge/MatonOS";
 import { useDeveloperOptions } from "../context/DeveloperOptionsContext";
 import { copy } from "../strings";
-import bedtimeIcon from "../../assets/icons/bedtime.xml";
 import devicesIcon from "../../assets/icons/devices.xml";
 import developerIcon from "../../assets/icons/developer.xml";
 import infoIcon from "../../assets/icons/info.xml";
@@ -39,7 +38,6 @@ type Section =
   | "gapps"
   | "install"
   | "system-update"
-  | "sleep"
   | "display"
   | "hardware"
   | "security"
@@ -72,12 +70,6 @@ const navItems: Record<Section, NavEntry> = {
     title: copy.systemUpdate,
     symbol: "system_update",
     fallback: installIcon,
-  },
-  sleep: {
-    id: "sleep",
-    title: copy.sleep,
-    symbol: "bedtime",
-    fallback: bedtimeIcon,
   },
   display: {
     id: "display",
@@ -487,7 +479,7 @@ function InstalledOnly({
 export function NavRail({ live }: { live: boolean }) {
   const colors = useMaterialColors();
   const pathname = usePathname();
-  const current = pathname === "/" ? "sleep" : pathname.slice(1);
+  const current = pathname.slice(1);
   return (
     <Column
       modifiers={[width(248), fillMaxHeight(), paddingAll(16)]}
@@ -513,12 +505,10 @@ export function NavRail({ live }: { live: boolean }) {
             selected={current === "system-update"}
           />
         </InstalledOnly>
-        <NavItem section="sleep" selected={current === "sleep"} />
         <NavItem section="display" selected={current === "display"} />
         <NavItem section="hardware" selected={current === "hardware"} />
         <NavItem section="security" selected={current === "security"} />
         <NavItem section="app-settings" selected={current.startsWith("app-settings")} />
-        <NavItem section="system-components" selected={current === "system-components"} />
         <NavItem section="account" selected={current === "account"} />
         <DeveloperOnly>
           <NavItem section="developer" selected={current === "developer"} />
