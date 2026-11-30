@@ -8,7 +8,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint src app --max-warnings=0",
     "format": "prettier --write \"src/**/*.{ts,tsx}\" \"index.js\"",
-    "format:check": "prettier --check \"src/**/*.{ts,tsx}\" \"index.js\""
+    "format:check": "prettier --check \"src/**/*.{ts,tsx}\" \"index.js\"",
+    "check:release-linkage": "node ../rn-common/scripts/check-release-linkage.mjs"
   },
   "dependencies": {
     "@expo/ui": "57.0.20",

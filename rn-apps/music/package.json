@@ -6,7 +6,8 @@
   "scripts": {
     "start": "expo start --port 8086",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src app --max-warnings=0"
+    "lint": "eslint src app --max-warnings=0",
+    "check:release-linkage": "node ../rn-common/scripts/check-release-linkage.mjs"
   },
   "dependencies": {
     "@expo/ui": "57.0.20",

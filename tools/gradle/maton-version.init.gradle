@@ -11,3 +11,20 @@ allprojects {
     }
   }
 }
+
+// Release signing = the app's persistent MatonOS key, exported by tools/build-apps.sh as
+// MATON_SIGNING_*. Assigned in finalizeDsl (after the build script) so it overrides template defaults (Expo's
+// prebuild signs release with the debug key); build-apps.sh then verifies the signer.
+def storeFile = System.getenv("MATON_SIGNING_STORE_FILE")
+if (storeFile != null && !storeFile.isEmpty()) {
+  allprojects {
+    plugins.withId("com.android.application") {
+      def signing = android.signingConfigs.maybeCreate("matonosRelease")
+      signing.storeFile = new File(storeFile)
+      signing.storePassword = System.getenv("MATON_SIGNING_STORE_PASSWORD")
+      signing.keyAlias = System.getenv("MATON_SIGNING_KEY_ALIAS")
+      signing.keyPassword = System.getenv("MATON_SIGNING_KEY_PASSWORD")
+      androidComponents.finalizeDsl { ext -> ext.buildTypes.getByName("release").signingConfig = signing }
+    }
+  }
+}
