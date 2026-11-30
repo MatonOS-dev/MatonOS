@@ -12,6 +12,8 @@ AOSP=${MATON_AOSP_ROOT:-$(readlink -f "$DEVICE_DIR/../../..")}
 SDK=${MATON_ANDROID_SDK:-$HOME/Documents/matonos-android-sdk}
 SDK_TOOLS_REV=15859902
 SDK_TOOLS_SHA=4e4c464f145a7512b57d088ac6c278c03c9eea610886b35a5e0804e74eedf583
+# versionCode = build time in Unix seconds (see tools/gradle/maton-version.init.gradle).
+VERSION_INIT=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/gradle/maton-version.init.gradle
 GRADLE_HOME=${MATON_GRADLE_HOME:-$HOME/Documents/gradle-9.4.1}
 KEY_DIR=${MATON_KEY_DIR:-$HOME/.config/matonos-keys}
 KEY_ALIAS=matonos-dev
@@ -24,7 +26,7 @@ for tool in java keytool curl unzip openssl sha256sum python3; do
   command -v "$tool" >/dev/null || die "$tool is required"
 done
 [[ $APP_JOBS =~ ^[1-9][0-9]*$ ]] || die "MATON_BUILD_JOBS must be a positive integer"
-for api in 35 36; do
+for api in 35 36 37.0; do
   [[ -f $AOSP/prebuilts/sdk/$api/public/android.jar ]] || die "AOSP API $api public SDK stubs are missing"
 done
 [[ -s $APP_LIST ]] || die "no app registry at $APP_LIST"
@@ -56,13 +58,15 @@ PY_CLEAN
 fi
 done
 if [[ ! -f $SDK/platforms/android-35/build.prop || ! -f $SDK/platforms/android-36/build.prop ||
+      ! -f $SDK/platforms/android-37.0/android.jar ||
       ! -x $SDK/build-tools/36.0.0/zipalign || ! -x $SDK/build-tools/36.0.0/apksigner ]]; then
   set +o pipefail
   yes | "$SDKMANAGER" --sdk_root="$SDK" --licenses >/dev/null
   sdkmanager_status=${PIPESTATUS[1]}
   set -o pipefail
   (( sdkmanager_status == 0 )) || die "SDK license acceptance failed"
-  "$SDKMANAGER" --sdk_root="$SDK" --install 'platforms;android-35' 'platforms;android-36' 'build-tools;36.0.0' >/dev/null
+  "$SDKMANAGER" --sdk_root="$SDK" --install 'platforms;android-35' 'platforms;android-36' \
+    'platforms;android-37.0' 'build-tools;36.0.0' >/dev/null
 fi
 for api in 35 36; do cp "$AOSP/prebuilts/sdk/$api/public/android.jar" "$SDK/platforms/android-$api/android.jar"; done
 
@@ -195,9 +199,9 @@ while IFS=$'\t' read -r key_id project_rel task apk_name; do
         [[ -x android/gradlew ]] || die "Expo prebuild did not generate android/gradlew for $key_id"
         printf '%s' "$prebuild_hash" > android/.maton-prebuild
       fi
-      ./android/gradlew -p android --no-daemon --build-cache --max-workers "$APP_JOBS" --stacktrace "$task"
-    elif [[ -n $GRADLE ]]; then "$GRADLE" --no-daemon --build-cache --max-workers "$APP_JOBS" --stacktrace "$task"
-    else "$project/gradlew" --no-daemon --build-cache --max-workers "$APP_JOBS" --stacktrace "$task"
+      MATON_VERSION_CODE=$(date +%s) ./android/gradlew -p android --init-script "$VERSION_INIT" --no-daemon --build-cache --max-workers "$APP_JOBS" --stacktrace "$task"
+    elif [[ -n $GRADLE ]]; then MATON_VERSION_CODE=$(date +%s) "$GRADLE" --init-script "$VERSION_INIT" --no-daemon --build-cache --max-workers "$APP_JOBS" --stacktrace "$task"
+    else MATON_VERSION_CODE=$(date +%s) "$project/gradlew" --init-script "$VERSION_INIT" --no-daemon --build-cache --max-workers "$APP_JOBS" --stacktrace "$task"
     fi
   )
   apk_root=$project; if [[ $expo == 1 ]]; then apk_root=$project/android/app; fi

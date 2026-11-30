@@ -1,0 +1,13 @@
+// versionCode = build time (Unix seconds), set by tools/build-apps.sh per app build so an
+// app rebuilt later always updates the one in the image (F-Droid repo updates).
+def code = System.getenv("MATON_VERSION_CODE")
+if (code == null || !code.isInteger()) throw new GradleException("MATON_VERSION_CODE missing or not an integer: " + code)
+allprojects {
+  plugins.withId("com.android.application") {
+    androidComponents {
+      onVariants(selector().all()) { variant ->
+        variant.outputs.each { it.versionCode.set(code as Integer) }
+      }
+    }
+  }
+}
