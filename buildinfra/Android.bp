@@ -71,6 +71,17 @@ android_app_import {
     required: ["privapp-permissions-org.matonos.software"],
 }
 
+android_app_import {
+    name: "MatonMusic",
+    optional_uses_libs: [
+        "androidx.window.extensions",
+        "androidx.window.sidecar",
+    ],
+    apk: "apps-built/Music.apk",
+    product_specific: true,
+    preprocessed: true,
+}
+
 // Store source plugin (buildinfra/apps/apps.list); unprivileged, own key.
 android_app_import {
     name: "MatonFdroidSource",

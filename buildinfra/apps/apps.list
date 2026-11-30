@@ -6,5 +6,6 @@ matonos-audio-tone-test	audio/testapp	:app:assembleRelease	AudioToneTest.apk
 matonos-pointer-test	input/testapp	:app:assembleRelease	PointerTest.apk
 # store source plugins (preinstalled, enabled by default)
 matonos-fdroid-source	store-sources/fdroid	assembleRelease	FdroidSource.apk
+matonos-music	rn-apps/music	expo	Music.apk
 matonos-contacts	rn-apps/contacts	expo	Contacts.apk
 matonos-notes	rn-apps/notes	expo	Notes.apk
