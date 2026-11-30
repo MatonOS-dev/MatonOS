@@ -800,3 +800,6 @@ happened on live133. Instead, on live136 I reloaded hwsim by hand with
   regenerated → product out wiped). Restarted as build-193b 20:25 with step 1 = selinux_policy,libbinder_ndk.vendor,toolbox_vendor.
 - Host cleanup 19:50: deleted live189, disk-vm, old ~/matonos/*.img, finished build dirs, ~/Documents/aosp (old host ccache
   + prebuilts copy), old kernel/LLVM sources. Kept musl-324 + zink-linux-out (referenced by matonos.local.env).
+- 193b built OK 21:43 (59 min). 22:25: ~/matonos/vm/live193 = live.img (193b) + target.img/vars.fd moved from live191
+  (keeps /data: Firefox etc.); live UI VM up (cmd-ui.txt) for user to run installer repair/upgrade. Then boot
+  cmd-lan.txt and fix VM LAN (Android drops eth1 since slirp eth0 wins) before AirPlay test. Delete live191 dir after.
