@@ -3,6 +3,22 @@ app_domain(matonos_system_bridge)
 # The app holds INTERNET; NetworkSpeakerDiscovery resolves interface indexes via netlink.
 net_domain(matonos_system_bridge)
 
+# Disk SMART worker; it receives only whole-disk read-only nodes and the bridge socket.
+type matonos_diskhealth, domain;
+type matonos_diskhealth_exec, exec_type, system_file_type, file_type;
+type matonos_diskhealth_socket, file_type, coredomain_socket;
+typeattribute matonos_diskhealth coredomain;
+init_daemon_domain(matonos_diskhealth)
+allow matonos_diskhealth matonos_diskhealth_block_device:blk_file { open read getattr ioctl };
+allowxperm matonos_diskhealth matonos_diskhealth_block_device:blk_file ioctl { 0x2285 0xc0484e41 };
+# NVMe admin commands require CAP_SYS_ADMIN; ATA SG_IO passthrough requires CAP_SYS_RAWIO.
+allow matonos_diskhealth self:capability { sys_admin sys_rawio };
+allow matonos_diskhealth matonos_diskhealth_socket:sock_file { getattr read write };
+allow matonos_system_bridge matonos_diskhealth_socket:sock_file write;
+allow matonos_system_bridge matonos_diskhealth:unix_stream_socket connectto;
+set_prop(matonos_system_bridge, matonos_systembridge_uid_prop)
+get_prop(matonos_diskhealth, matonos_systembridge_uid_prop)
+
 # setup: first-boot setup.json lives on the mounted MatonOS image store.
 allow matonos_system_bridge matonos_setup_file:dir rw_dir_perms;
 allow matonos_system_bridge matonos_setup_file:file create_file_perms;
@@ -16,7 +32,7 @@ binder_call(untrusted_app_all, matonos_system_bridge)
 allow matonos_system_bridge input_service:service_manager find;
 set_prop(matonos_system_bridge, matonos_camera_role_prop)
 # Framework service lookups used by the bridge's system-state queries.
-allow matonos_system_bridge { activity_service audio_service content_capture_service gpu_service netstats_service wifi_service }:service_manager find;
+allow matonos_system_bridge { activity_service audio_service content_capture_service gpu_service netstats_service wifi_service mount_service package_service storagestats_service }:service_manager find;
 # sleep: inspect the stock PowerManager dump for active wake locks.
 allow matonos_system_bridge power_service:service_manager find;
 # SetupApplier sets the first-boot screen lock through LockPatternUtils.
@@ -27,6 +43,20 @@ allow matonos_system_bridge vendor_configs_file:file r_file_perms;
 # Settings Security page: SELinux mode (SELinux.isSELinuxEnforced) and vendor patch level.
 allow matonos_system_bridge selinuxfs:file r_file_perms;
 get_prop(matonos_system_bridge, vendor_security_patch_level_prop)
+
+# system usage: procfs counters and read-only CPU, DRM/GPU and block sysfs metadata.
+allow matonos_system_bridge proc_meminfo:file r_file_perms;
+allow matonos_system_bridge proc_stat:file r_file_perms;
+allow matonos_system_bridge proc_cpuinfo:file r_file_perms;
+allow matonos_system_bridge sysfs_devices_system_cpu:dir search;
+allow matonos_system_bridge sysfs_devices_system_cpu:file r_file_perms;
+allow matonos_system_bridge sysfs_devices_block:dir search;
+allow matonos_system_bridge sysfs_devices_block:file r_file_perms;
+allow matonos_system_bridge sysfs_devices_block:lnk_file read;
+# DRM class links resolve into PCI sysfs paths, whose per-device path labels vary by bus topology.
+allow matonos_system_bridge sysfs_type:dir search;
+allow matonos_system_bridge sysfs_type:file r_file_perms;
+allow matonos_system_bridge sysfs_type:lnk_file read;
 
 # Runtime sockets live in each stub's PM-owned app data and use stock app policy.
 

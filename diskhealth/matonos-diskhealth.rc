@@ -1,0 +1,8 @@
+service matonos-diskhealth /system_ext/bin/matonos-diskhealth
+    class late_start
+    user root
+    group root
+    # DAC permits the per-app bridge UID to connect; SELinux allows only its domain.
+    socket matonos-diskhealth stream 0666 system system
+    seclabel u:r:matonos_diskhealth:s0
+    oneshot

@@ -1,2 +1,3 @@
 persist.matonos.camera.front u:object_r:matonos_camera_role_prop:s0 exact string
 persist.matonos.camera.back u:object_r:matonos_camera_role_prop:s0 exact string
+sys.maton.systembridge_uid u:object_r:matonos_systembridge_uid_prop:s0 exact int

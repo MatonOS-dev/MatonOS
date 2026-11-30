@@ -1,0 +1,8 @@
+cc_binary {
+    name: "matonos-diskhealth",
+    srcs: ["matonos-diskhealth.c"],
+    system_ext_specific: true,
+    init_rc: ["matonos-diskhealth.rc"],
+    cflags: ["-Wall", "-Wextra", "-Werror", "-D_FILE_OFFSET_BITS=64"],
+    shared_libs: ["liblog"],
+}
