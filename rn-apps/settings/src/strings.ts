@@ -88,6 +88,7 @@ const en = {
   minutes: "minutes",
   applyTimeout: "Apply timeout",
   sleepMode: "Sleep mode",
+  suspendAndPowerSavings: "Suspend and power savings",
   automatic: "Automatic",
   automaticDescription: "Use the platform's recommended suspend mode.",
   suspend: "Suspend",
