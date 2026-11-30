@@ -21,7 +21,12 @@ export default function App(): React.JSX.Element {
   const result = useMemo(() => {
     if (!expression) return '';
     try { return evaluate(expression.replaceAll('×', '*').replaceAll('÷', '/').replaceAll('−', '-'), degrees); }
-    catch (cause) { if (!(cause instanceof Error)) console.error('Calculator preview failed', cause); return ''; }
+    catch (cause) {
+      const message = cause instanceof Error ? cause.message : String(cause);
+      const expectedWhileEditing = ['Incomplete expression', 'Empty expression', 'Expected a number', 'Missing )', 'Unexpected operator', 'Invalid number', 'Division by zero'];
+      if (!expectedWhileEditing.includes(message)) console.error(`Calculator preview failed for ${expression}: ${message}`);
+      return '';
+    }
   }, [degrees, expression]);
   const append = (key: string) => {
     setError('');
