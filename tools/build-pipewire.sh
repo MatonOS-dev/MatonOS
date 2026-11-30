@@ -46,6 +46,23 @@ for tool in git meson ninja pkg-config python3 curl sha256sum tar make; do
   command -v "$tool" >/dev/null || die "missing host tool: $tool"
 done
 [[ -x $CC && -x $CXX ]] || die "Android NDK API $API toolchain not found at $NDK"
+HAL_PREBUILT=$DEVICE_DIR/audio/pipewire-hal/prebuilt
+# Skip when nothing that feeds the stack changed: this script (it pins every
+# source revision), the PipeWire patches, configs and network-speaker modules,
+# and the NDK. A missing staged output always rebuilds.
+inputs_hash=$({
+  sha256sum "$0"
+  echo "$NDK $API"
+  find "$DEVICE_DIR/audio/patches" "$DEVICE_DIR/audio/config/pipewire" \
+       "$DEVICE_DIR/audio/config/wireplumber" "$DEVICE_DIR/audio/network-speakers" \
+       -type f -print0 | sort -z | xargs -0 sha256sum
+} | sha256sum | cut -d' ' -f1)
+if [[ -f $OUT/.inputs && $(<"$OUT/.inputs") == "$inputs_hash" &&
+      -d $STAGE/lib64 && -f $HAL_PREBUILT/libpipewire-0.3.so ]]; then
+  info "PipeWire stack inputs unchanged; keeping $STAGE"
+  exit 0
+fi
+rm -f "$OUT/.inputs"
 mkdir -p "$SRC" "$DEST"
 rm -rf "$DEST"
 mkdir -p "$DEST"
@@ -364,7 +381,6 @@ for component in bin etc lib64 share; do
 done
 # Soong HAL inputs (audio/pipewire-hal/Android.bp): Soong only accepts paths
 # inside the module directory, and headers do not belong in the ODM image.
-HAL_PREBUILT=$DEVICE_DIR/audio/pipewire-hal/prebuilt
 mkdir -p "$HAL_PREBUILT/include"
 for include_root in "$DEST$PREFIX/include/pipewire-0.3" "$DEST$PREFIX/include/spa-0.2"; do
   [[ -d $include_root ]] || die "PipeWire header dir missing: $include_root"
@@ -458,3 +474,4 @@ for required in include/pipewire-0.3/pipewire/pipewire.h \
 done
 du -sh "$STAGE" >&2
 echo "PipeWire APEX contents staged in $STAGE (DT_NEEDED: $NEEDED_REPORT)"
+printf %s "$inputs_hash" > "$OUT/.inputs"
