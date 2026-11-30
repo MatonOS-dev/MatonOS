@@ -1,1 +1,1 @@
-export { SleepSection as default } from "../src/sections/SleepSection";
+export { SystemUpdateSection as default } from "../src/sections/SystemUpdateSection";

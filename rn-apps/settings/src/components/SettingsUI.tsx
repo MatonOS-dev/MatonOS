@@ -24,6 +24,7 @@ import {
   paddingAll,
   weight,
   width,
+  verticalScroll,
 } from "@expo/ui/jetpack-compose/modifiers";
 import { usePathname, useRouter } from "expo-router";
 import { MatonOS } from "../bridge/MatonOS";
@@ -410,7 +411,7 @@ export function SectionHeader({
 }
 
 function openSection(router: ReturnType<typeof useRouter>, section: Section) {
-  router.push(section === "sleep" ? "/" : `/${section}`);
+  router.push(`/${section}`);
 }
 
 function NavItem({
@@ -479,10 +480,11 @@ function InstalledOnly({
 export function NavRail({ live }: { live: boolean }) {
   const colors = useMaterialColors();
   const pathname = usePathname();
-  const current = pathname.slice(1);
+  // "/" is the start page: System update.
+  const current = pathname.slice(1) || "system-update";
   return (
     <Column
-      modifiers={[width(248), fillMaxHeight(), paddingAll(16)]}
+      modifiers={[width(248), fillMaxHeight(), verticalScroll(), paddingAll(16)]}
       verticalArrangement={{ spacedBy: 8 }}
       horizontalAlignment="start"
     >
