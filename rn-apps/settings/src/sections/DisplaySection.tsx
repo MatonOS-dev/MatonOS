@@ -9,11 +9,9 @@ import {
   Text,
   useMaterialColors,
 } from "@expo/ui/jetpack-compose";
-import { fillMaxWidth } from "@expo/ui/jetpack-compose/modifiers";
 import { MatonOS } from "../bridge/MatonOS";
 import {
   ActionButton,
-  SectionHeader,
   SettingsCard,
   StatusRow,
   ToggleRow,
@@ -225,7 +223,8 @@ function MonitorCard({
   );
 }
 
-export function DisplaySection() {
+/** Display controls; Hardware renders them as its first cards. */
+export function DisplayCards() {
   const colors = useMaterialColors();
   const [state, setState] = useState<DisplayState | null>(null);
   const [message, setMessage] = useState("");
@@ -293,16 +292,9 @@ export function DisplaySection() {
 
   return (
     <>
-      <SectionHeader title={copy.display} summary={copy.displaySummary} />
-      <Column
-        modifiers={[fillMaxWidth()]}
-        verticalArrangement={{ spacedBy: 16 }}
-        horizontalAlignment="start"
-      >
-        {mirror}
-        {cards}
-        {note}
-      </Column>
+      {mirror}
+      {cards}
+      {note}
     </>
   );
 }

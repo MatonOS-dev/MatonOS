@@ -39,7 +39,6 @@ type Section =
   | "gapps"
   | "install"
   | "system-update"
-  | "display"
   | "hardware"
   | "security"
   | "app-settings"
@@ -71,12 +70,6 @@ const navItems: Record<Section, NavEntry> = {
     title: copy.systemUpdate,
     symbol: "system_update",
     fallback: installIcon,
-  },
-  display: {
-    id: "display",
-    title: copy.display,
-    symbol: "desktop_windows",
-    fallback: devicesIcon,
   },
   hardware: {
     id: "hardware",
@@ -510,7 +503,6 @@ export function NavRail({ live }: { live: boolean }) {
             selected={current === "system-update"}
           />
         </InstalledOnly>
-        <NavItem section="display" selected={current === "display"} />
         <NavItem section="hardware" selected={current === "hardware"} />
         <NavItem section="security" selected={current === "security"} />
         <NavItem section="app-settings" selected={current.startsWith("app-settings")} />

@@ -11,6 +11,7 @@ import {
   SettingsCard,
   StatusRow,
 } from "../components/SettingsUI";
+import { DisplayCards } from "./DisplaySection";
 import { SleepCard } from "./SleepSection";
 import { copy, numberFormat } from "../strings";
 
@@ -214,6 +215,7 @@ export function HardwareSection() {
         verticalArrangement={{ spacedBy: 16 }}
         horizontalAlignment="start"
       >
+        <DisplayCards />
         <SettingsCard title={copy.battery}>
           <StatusRow label={copy.status} value={batteryStatus} />
           <StatusRow label={copy.power} value={powerStatus} />
