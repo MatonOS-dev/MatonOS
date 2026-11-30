@@ -5,6 +5,7 @@ import { fillMaxWidth } from "@expo/ui/jetpack-compose/modifiers";
 import { MatonOS } from "../bridge/MatonOS";
 import { Hardware } from "../hardware/Hardware";
 import { SectionHeader, ModeRow, SettingsCard } from "../components/SettingsUI";
+import { copy } from "../strings";
 
 type Camera = { id: string; facing: string; jpeg: string; yuv: string };
 type Roles = { front: string; back: string };
@@ -59,7 +60,7 @@ export function CameraRolesSection() {
   }
   return (
     <>
-      <SectionHeader title="Cameras" summary="Choose how each camera is reported" />
+      <SectionHeader title={copy.cameras} summary="Choose how each camera is reported" />
       <SettingsCard title="Camera roles">{rows}</SettingsCard>
     </>
   );

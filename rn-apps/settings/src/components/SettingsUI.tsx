@@ -38,7 +38,11 @@ type Section =
   | "gapps"
   | "install"
   | "system-update"
-  | "hardware"
+  | "display"
+  | "wireless"
+  | "audio"
+  | "cameras"
+  | "power"
   | "app-settings"
   | "system-components"
   | "developer"
@@ -69,12 +73,11 @@ const navItems: Record<Section, NavEntry> = {
     symbol: "system_update",
     fallback: installIcon,
   },
-  hardware: {
-    id: "hardware",
-    title: copy.hardware,
-    symbol: "devices",
-    fallback: devicesIcon,
-  },
+  display: { id: "display", title: copy.display, symbol: "desktop_windows", fallback: devicesIcon },
+  wireless: { id: "wireless", title: copy.wireless, symbol: "wifi", fallback: devicesIcon },
+  audio: { id: "audio", title: copy.audio, symbol: "volume_up", fallback: devicesIcon },
+  cameras: { id: "cameras", title: copy.cameras, symbol: "photo_camera", fallback: devicesIcon },
+  power: { id: "power", title: copy.powerPage, symbol: "battery_full", fallback: devicesIcon },
   "app-settings": {
     id: "app-settings",
     title: copy.appSettings,
@@ -517,7 +520,11 @@ export function NavRail({ live }: { live: boolean }) {
             selected={current === "system-update"}
           />
         </InstalledOnly>
-        <NavItem section="hardware" selected={current === "hardware"} />
+        <NavItem section="display" selected={current === "display"} />
+        <NavItem section="wireless" selected={current === "wireless"} />
+        <NavItem section="audio" selected={current === "audio"} />
+        <NavItem section="cameras" selected={current === "cameras"} />
+        <NavItem section="power" selected={current === "power"} />
         <NavItem section="app-settings" selected={current.startsWith("app-settings")} />
         <NavItem section="account" selected={current === "account"} />
         <DeveloperOnly>
