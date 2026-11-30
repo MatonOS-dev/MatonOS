@@ -839,3 +839,19 @@ happened on live133. Instead, on live136 I reloaded hwsim by hand with
 
 - 2b76cc07: Hardware page split per user — nav now Display / Wireless / Audio (outputs, microphones, remote speakers) / Cameras / Power (battery + sleep); /hardware route removed. Rides build-195.
 - 23:36 build-194 stopped; build-196 started (dt 4090b5b7: hardware split + PipeWire stamp). Build script trimmed (no policy gate, no 0004 revert / metadata-enc checkout). Next speed-up: two-pass APEX build in tools/build.sh.
+
+## 2026-12-01 night — live Settings pages, faster image build, AirPlay receiver + Music (in progress)
+- Settings: Hardware page split into Display / Wireless / Audio / Cameras / Power (92698e22).
+- Live pages (acd12e6d): Audio re-reads on `audio/devices` + `hardware/speakers`; Cameras on
+  `hardware/cameras` (CameraManager availability). Display was already live (`display/changed`).
+- 4293737e: default output/mic now via bridge (`hardware` get_audio_defaults / set_default_output /
+  set_default_input); `network_speaker_forget` + Forget button on a set-up speaker's output row;
+  expo-dev-client removed from Settings, installer, store (store da5df49 on software-centre main).
+- f9763c12 tools/build.sh: pass 1 = only APEX input modules + host tools; marker-based removal of
+  pass-1 vendor/ files replaces installclean. build-pipewire inputs-hash skip, npm ci / expo
+  prebuild stamps, Gradle --build-cache (4090b5b7, f13ca991).
+- Builds: 196 and 197 stopped as superseded (no-queue rule); build-198 (f9763c12) running,
+  phase timestamps in build-198.phases.
+- codex (luna): airplay-receiver (org.matonos.airplay: NDK shairport-sync AirPlay 1, NsdManager
+  advert, stdout → AudioTrack, ReceiverActivity opened from Settings Audio) and music-app
+  (rn-apps/music, Expo, MediaStore + expo-audio). Briefs in out/pc-logs/agents/{airplay-receiver,music-app}.md.
