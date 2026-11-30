@@ -32,12 +32,6 @@ module.exports = function withMatonSettings(config) {
       if (found) Object.assign(found.$, value); else list.push({$:{'android:name':name,...value}});
     };
     const activities = app.activity ?? (app.activity = []);
-    // UI scale changes density; a recreated activity would drop the user back on the start page.
-    const main = activities.find((item) => item.$['android:name'] === '.MainActivity');
-    if (!main) throw new Error('Settings Android manifest has no .MainActivity');
-    const changes = new Set((main.$['android:configChanges'] ?? '').split('|').filter(Boolean));
-    for (const change of ['density', 'fontScale', 'smallestScreenSize']) changes.add(change);
-    main.$['android:configChanges'] = [...changes].join('|');
     app.$['android:icon'] = '@mipmap/ic_maton_settings';
     let main = activities.find((item) => item.$['android:name'] === '.MainActivity');
     if (!main) throw new Error('Expo MainActivity missing from generated manifest');
@@ -45,6 +39,10 @@ module.exports = function withMatonSettings(config) {
     main.$['android:label'] = '@string/settings_tile_title';
     // Reuse the active Router instance so launcher VIEW intents reach Expo Router onNewIntent.
     main.$['android:launchMode'] = 'singleTask';
+    // UI scale changes density; a recreated activity would drop the user back on the start page.
+    const changes = new Set((main.$['android:configChanges'] ?? '').split('|').filter(Boolean));
+    for (const change of ['density', 'fontScale', 'smallestScreenSize']) changes.add(change);
+    main.$['android:configChanges'] = [...changes].join('|');
     main['intent-filter'] = main['intent-filter'] ?? [];
     main['intent-filter'].push({'action':[{$:{'android:name':'com.android.settings.action.IA_SETTINGS'}}]});
     const installAliasActivity = 'org.matonos.settings.InstallAliasActivity';
