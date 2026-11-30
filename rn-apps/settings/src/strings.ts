@@ -164,7 +164,7 @@ const en = {
   bridgeTargets: {
     input: "Input", sleep: "Sleep", wifi: "Wi-Fi", audio: "Audio", camera: "Camera",
     install: "System install", addons: "Add-ons", status: "System status",
-    display: "Displays", trust: "App trust",
+    display: "Displays", trust: "App trust", system: "System usage & storage",
   },
   osVersion: "OS version",
   build: "Build",

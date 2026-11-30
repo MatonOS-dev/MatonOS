@@ -64,6 +64,8 @@ public final class SystemBridgeService extends Service {
     private AndroidWakeStateForwarder sleepWakeForwarder;
     // display: framework display APIs, served in-process rather than by a vendor daemon.
     private volatile DisplayChannel displayChannel;
+    // system: usage, disk inventory and maintenance APIs.
+    private volatile SystemChannel systemChannel;
     private volatile TrustChannel trustChannel;
     private WifiCardSwitcher wifiCardSwitcher;
     private BluetoothControllerSwitcher bluetoothControllerSwitcher;
@@ -500,10 +502,16 @@ public final class SystemBridgeService extends Service {
         getSystemService(android.hardware.camera2.CameraManager.class)
                 .registerAvailabilityCallback(cameraEvents, null);
         activeService = this;
+        try {
+            android.os.SystemProperties.set("sys.maton.systembridge_uid", Integer.toString(Process.myUid()));
+        } catch (RuntimeException e) {
+            Log.e(TAG, "Could not publish system bridge uid for disk health authorization uid=" + Process.myUid(), e);
+        }
         // sleep: poll off the main thread; failed power inspection keeps sleep blocked.
         sleepWakeForwarder = new AndroidWakeStateForwarder(this);
         sleepWakeForwarder.start();
         displayChannel = new DisplayChannel(this);
+        systemChannel = new SystemChannel(this);
         trustChannel = new TrustChannel(this);
         startAudioDeviceForwarding();
         getContentResolver().registerContentObserver(
@@ -650,7 +658,7 @@ public final class SystemBridgeService extends Service {
 
     private static Set<String> knownTargets() {
         return new HashSet<>(java.util.Arrays.asList("input", "sleep", "wifi", "bluetooth", "audio",
-                "camera", "install", "addons", "status", "display", "trust", "hardware"));
+                "camera", "install", "addons", "status", "display", "trust", "hardware", "system"));
     }
 
     private static void grantTrust(android.content.Context context, String packageName, Set<String> targets) {
@@ -989,6 +997,7 @@ public final class SystemBridgeService extends Service {
 
     private IChannel channelFor(String target) {
         if (DisplayChannel.TARGET.equals(target)) return displayChannel;
+        if (SystemChannel.TARGET.equals(target)) return systemChannel;
         if (TrustChannel.TARGET.equals(target)) return trustChannel;
         if (HardwareChannel.TARGET.equals(target)) return hardwareChannel;
         // checkService is deliberately nonblocking: optional hardware instances may be absent.

@@ -41,6 +41,8 @@ type Section =
   | "display"
   | "wireless"
   | "audio"
+  | "system-usage"
+  | "drives-storage"
   | "cameras"
   | "power"
   | "app-settings"
@@ -76,6 +78,8 @@ const navItems: Record<Section, NavEntry> = {
   display: { id: "display", title: copy.display, symbol: "desktop_windows", fallback: devicesIcon },
   wireless: { id: "wireless", title: copy.wireless, symbol: "wifi", fallback: devicesIcon },
   audio: { id: "audio", title: copy.audio, symbol: "volume_up", fallback: devicesIcon },
+  "system-usage": { id: "system-usage", title: "System usage", symbol: "monitor_heart", fallback: devicesIcon },
+  "drives-storage": { id: "drives-storage", title: "Drives & storage", symbol: "storage", fallback: devicesIcon },
   cameras: { id: "cameras", title: copy.cameras, symbol: "photo_camera", fallback: devicesIcon },
   power: { id: "power", title: copy.powerPage, symbol: "battery_full", fallback: devicesIcon },
   "app-settings": {
@@ -523,6 +527,8 @@ export function NavRail({ live }: { live: boolean }) {
         <NavItem section="display" selected={current === "display"} />
         <NavItem section="wireless" selected={current === "wireless"} />
         <NavItem section="audio" selected={current === "audio"} />
+        <NavItem section="system-usage" selected={current === "system-usage"} />
+        <NavItem section="drives-storage" selected={current === "drives-storage"} />
         <NavItem section="cameras" selected={current === "cameras"} />
         <NavItem section="power" selected={current === "power"} />
         <NavItem section="app-settings" selected={current.startsWith("app-settings")} />

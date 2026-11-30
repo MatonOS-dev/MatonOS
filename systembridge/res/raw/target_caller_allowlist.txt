@@ -11,3 +11,4 @@ hardware org.matonos.settings
 bluetooth org.matonos.settings
 camera org.matonos.settings
 audio org.matonos.settings
+system org.matonos.settings
