@@ -231,7 +231,9 @@ export function HardwareSection() {
         <SettingsCard title={copy.camera}>
           <StatusRow label={copy.connectedCameras} value={cameraCount} />
           <ActionButton label="Configure cameras" variant="text" onClick={() => router.push("/cameras")} />
-          <ActionButton label={copy.sleep} variant="text" onClick={() => router.push("/sleep")} />
+        </SettingsCard>
+        <SettingsCard title={copy.sleep}>
+          <ActionButton label="Configure sleep" variant="text" onClick={() => router.push("/sleep")} />
         </SettingsCard>
         <ActionButton
           label={copy.refreshHardware}
