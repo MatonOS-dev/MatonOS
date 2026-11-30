@@ -3,7 +3,8 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { Column, Icon, ListItem, Text, TextButton, useMaterialColors } from "@expo/ui/jetpack-compose";
 import { fillMaxWidth, paddingAll } from "@expo/ui/jetpack-compose/modifiers";
 import { copy } from "../strings";
-import { SectionHeader } from "../components/SettingsUI";
+import { SectionHeader, useSymbolSource } from "../components/SettingsUI";
+import devicesIcon from "../../assets/icons/devices.xml";
 import { EmbeddedSettings, type EmbeddedSettingsEntry } from "../appsettings/EmbeddedSettings";
 
 export function AppSettingsSection() {
@@ -11,6 +12,7 @@ export function AppSettingsSection() {
   const router = useRouter();
   const [entries, setEntries] = useState<EmbeddedSettingsEntry[]>([]);
   const [error, setError] = useState("");
+  const componentsIcon = useSymbolSource("settings_applications", devicesIcon);
 
   const refresh = useCallback(async () => {
     try {
@@ -52,12 +54,15 @@ export function AppSettingsSection() {
       modifiers={[fillMaxWidth()]}
     >
       <ListItem modifiers={[fillMaxWidth(), paddingAll(4)]}>
+        <ListItem.LeadingContent>
+          <Icon source={componentsIcon} size={36} tint={colors.onSurfaceVariant} contentDescription={copy.systemComponents} />
+        </ListItem.LeadingContent>
         <ListItem.HeadlineContent>
           <Text style={{ typography: "bodyLarge" }} color={colors.onSurface}>{copy.systemComponents}</Text>
         </ListItem.HeadlineContent>
-        <ListItem.SupportingContent>
+        <ListItem.TrailingContent>
           <Text style={{ typography: "bodySmall" }} color={colors.onSurfaceVariant}>{copy.systemComponentsRowSummary}</Text>
-        </ListItem.SupportingContent>
+        </ListItem.TrailingContent>
       </ListItem>
     </TextButton>
   );
