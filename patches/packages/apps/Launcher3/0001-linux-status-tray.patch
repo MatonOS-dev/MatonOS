@@ -195,7 +195,7 @@ new file mode 100644
 index 0000000000..c011644756
 --- /dev/null
 +++ b/quickstep/src/com/android/launcher3/taskbar/tray/TrayClient.java
-@@ -0,0 +1,409 @@
+@@ -0,0 +1,413 @@
 +/*
 + * Copyright (C) 2026 The Android Open Source Project
 + * Licensed under the Apache License, Version 2.0.
@@ -411,6 +411,10 @@ index 0000000000..c011644756
 +        }
 +        registerPackageReceiver();
 +        String configured = readConfiguredHost();
++        if ("none".equals(configured)) {
++            Log.i(TAG, "Tray host set to none; no tray");
++            return;
++        }
 +        ComponentName requested = configured == null || configured.isEmpty()
 +                ? null : ComponentName.unflattenFromString(configured);
 +        ComponentName configuredHost = requested == null ? null : resolveHost(requested);

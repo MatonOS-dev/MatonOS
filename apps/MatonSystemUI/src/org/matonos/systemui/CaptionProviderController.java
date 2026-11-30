@@ -43,6 +43,7 @@ final class CaptionProviderController implements DesktopCaptionFactory {
     static final String TAG = "MatonCaption";
     static final String ACTION_PROVIDER = "org.matonos.caption.PROVIDER";
     static final String SETTING_PROVIDER = "matonos_caption_provider";
+    static final String SETTING_NONE = "none";
     static final String DEFAULT_PACKAGE = "org.matonos.caption";
     private static final long ATTACH_TIMEOUT_MS = 2000;
     private static final long RECONNECT_DELAY_MS = 1000;
@@ -82,6 +83,11 @@ final class CaptionProviderController implements DesktopCaptionFactory {
     public void bindCaption(Context context, ViewGroup slot, RunningTaskInfo taskInfo,
             WindowDecorationActions actions, int widthPx, int heightPx) {
         Binding binding = mBindings.get(taskInfo.taskId);
+        if (isStockCaption(context, taskInfo.userId)) {
+            // "Android default": no provider, the stock Shell caption shows.
+            if (binding != null) unbindCaption(taskInfo.taskId);
+            return;
+        }
         ComponentName desired = selectedComponent(context, taskInfo.userId);
         // Compare with what was selected, not with the fallback a broken selection fell back to.
         if (binding != null && !java.util.Objects.equals(binding.selectedComponent, desired)) {
@@ -253,6 +259,11 @@ final class CaptionProviderController implements DesktopCaptionFactory {
                 fail(b, "bind failed", e);
             }
         }
+    }
+
+    private boolean isStockCaption(Context context, int userId) {
+        return SETTING_NONE.equals(Settings.Secure.getStringForUser(
+                context.getContentResolver(), SETTING_PROVIDER, userId));
     }
 
     private ComponentName selectedComponent(Context context, int userId) {
