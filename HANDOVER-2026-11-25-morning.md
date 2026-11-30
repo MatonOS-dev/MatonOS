@@ -793,3 +793,6 @@ happened on live133. Instead, on live136 I reloaded hwsim by hand with
   Flatpak install; focus sampler log in job tmp focus.log. VM eth1 lost DHCP (only slirp eth0 active) — renew before AirPlay test.
 - Build 192 started 18:16 (dt aa018e53, sub b5fd37b2). Delete live189 once 191/192 confirmed.
 - Installer UX feedback in memory installer-ux-feedback.md (restyle wifi/drive/password/sign-in, drop first drive screen, confirm scroll hint).
+- 19:25: build 192 in Soong analysis (busy, not stuck). Build 193 queued on server (waits for 192's script PID, then
+  build-193.sh fetches wip/audio-apex HEAD = 51259622: network speakers no timed retries — retry only on mDNS
+  re-announce or Settings tap via hardware network_speaker_retry; audio 2e2a2f3; store loading fix). Untested compile.
