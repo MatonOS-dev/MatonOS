@@ -160,6 +160,11 @@ export default function App() {
   );
   const changeDraft = (key: keyof Draft, value: string | boolean) =>
     setDraft((d) => ({ ...d, [key]: value }));
+  const moveMonth = (offset: number) => {
+    const next = new Date(month.getFullYear(), month.getMonth() + offset, 1);
+    setMonth(next);
+    setSelected(dateKey(next));
+  };
   const openNew = () => {
     const d = freshDraft();
     d.start = `${selected}T09:00`;
@@ -440,19 +445,11 @@ export default function App() {
         </Pressable>
       </View>
       <View style={s.monthBar}>
-        <Pressable
-          onPress={() =>
-            setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))
-          }
-        >
+        <Pressable onPress={() => moveMonth(-1)}>
           <Text style={s.arrow}>‹</Text>
         </Pressable>
         <Text style={s.month}>{monthLabel}</Text>
-        <Pressable
-          onPress={() =>
-            setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))
-          }
-        >
+        <Pressable onPress={() => moveMonth(1)}>
           <Text style={s.arrow}>›</Text>
         </Pressable>
         <Pressable
