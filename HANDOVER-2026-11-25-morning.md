@@ -771,3 +771,10 @@ happened on live133. Instead, on live136 I reloaded hwsim by hand with
   "hardware network_speakers" + Settings lists unusable speakers). UNBUILT. User asked to avoid patching
   PipeWire: proposed loader-side probe (silent stream) + HAL exposes network sinks only when marked usable
   via metadata; awaiting user's yes, then revert 0011.
+
+## 2026-11-30 evening — camera, AirPlay usable flag, store speed
+- Camera crash fixed (887c2d09): PipeWire provider requests DmaBuf/MemFd buffers (MemPtr failed cross-process, -22).
+- AirPlay: patch 0011 dropped; loader probes each network sink with a silent stream, sets metadata `usable/<node>` after 5 s (unload+retry 30 s if never streams); HAL hides raop/snapcast nodes until usable (audio ea95aea). User must re-pick AirPlay default after 191 (node name changed).
+- Store (software-centre 50a7948, bc3b861, 76c2036, 97c7c22): readable permissions, no stale reselect, optimistic "updated", Compose scrolling, ratings parallel to details. F-Droid source d44134b: details use loaded index (install still revalidates), single-package signer lookup. User: "a lot better". Built on host (user-approved for store apps; needs MATON_AOSP_ROOT and recursive submodule init of rn-apps/flathub + store-sources/fdroid).
+- Build 190 stopped by user request; build 191 (dt 5e96b601) started 16:05 on server, survived host crash 16:33. Host VM down: after 191, recreate macvtap + start live VM, install 191.
+- Next: AirPlay password prompt on select; WebView details only if scroll still poor.
