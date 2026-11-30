@@ -380,7 +380,22 @@ PY_BOOTSTRAP
       # shellcheck disable=SC2046
       m -j"$JOBS" $(tr ',' ' ' <<<"$MODULES") || build_status=$?
     else
-      m -j"$JOBS" || build_status=$?
+      # Pass 1 builds only what build-audio-apex.sh / build-radio-apex.sh read (bootstrap
+      # packages in audio.mk, wifi.mk, bluetooth.mk, camera.mk + host tools), not the whole
+      # product. Every file it (re)installs under vendor/ is removed before pass 2, so no
+      # bootstrap binary leaks into vendor.img and nothing else needs installclean.
+      apex_inputs=(
+        android.hardware.audio.service-aidl.matonos com.android.hardware.audio.generic
+        libbundleaidl libdownmixaidl libdynamicsprocessingaidl libhapticgeneratoraidl
+        libloudnessenhanceraidl libpreprocessingaidl libreverbaidl libvisualizeraidl
+        matonos-camera-provider
+        android.hardware.wifi-service.matonos android.hardware.bluetooth-service.matonos
+        hostapd wpa_supplicant
+        apexer conv_apex_manifest signapk avbtool deapexer
+      )
+      pass1_marker=$(mktemp "$AOSP/out/apex-pass1.XXXXXX")
+      info "Build audio/radio APEX inputs only (pass 1)"
+      m -j"$JOBS" "${apex_inputs[@]}" || build_status=$?
       if (( build_status == 0 )); then
         info "Package updateable audio APEX from Soong outputs (pass 1)"
         "$TOOLS/build-audio-apex.sh" || build_status=$?
@@ -399,15 +414,13 @@ from pathlib import Path
 import sys
 for path in sys.argv[1:]: Path(path).unlink(missing_ok=True)
 PY_IGNORE
-        info "Clean bootstrap radio and audio binaries before final product install"
-        # installclean deletes $PRODUCT_OUT/*.img, including the ODM bundle
-        # built before pass 1 (odm.img's BOARD_PREBUILT_ODMIMAGE); keep it.
-        bundle_keep=$(mktemp "$AOSP/out/odm-bundle.keep.XXXXXX")
-        mv -f -- "$PRODUCT_OUT/odm-bundle.img" "$bundle_keep" || build_status=$?
-        (( build_status == 0 )) && { m installclean || build_status=$?; }
-        mkdir -p "$PRODUCT_OUT"
-        mv -f -- "$bundle_keep" "$PRODUCT_OUT/odm-bundle.img" || build_status=$?
       fi
+      # Also after a failed pass 1: a bootstrap file left behind would look up to date
+      # to the next pass 1 (older than its marker) and leak into vendor.img.
+      info "Remove bootstrap files pass 1 installed under vendor/"
+      removed=$(find "$PRODUCT_OUT/vendor" \( -type f -o -type l \) -newer "$pass1_marker" -print -delete | wc -l)
+      printf '  Removed %s bootstrap-installed files\n' "$removed"
+      rm -f -- "$pass1_marker"
       if (( build_status == 0 )); then
         info "Build final product with prebuilt audio and radio APEXes (pass 2)"
         m -j"$JOBS" || build_status=$?
