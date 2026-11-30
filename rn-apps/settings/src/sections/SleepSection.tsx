@@ -12,7 +12,9 @@ import {
   ActionButton,
   ModeRow,
   SettingsCard,
+  SliderLabel,
   StatusRow,
+  SubHeading,
   ToggleRow,
 } from "../components/SettingsUI";
 import { copy, numberFormat } from "../strings";
@@ -94,13 +96,9 @@ export function SleepCard() {
       ? copy.never
       : `${numberFormat.format(Math.round(timeout / 60))} ${copy.minutes}`;
 
-  const heading = (title: string) => (
-    <Text style={{ typography: "titleSmall" }} color={colors.onSurface}>{title}</Text>
-  );
-
   return (
     <SettingsCard title={copy.suspendAndPowerSavings}>
-          {heading(copy.sleepService)}
+          <SubHeading title={copy.sleepService} />
           <StatusRow
             label={copy.service}
             value={sleepState ? copy.connected : copy.unavailable}
@@ -113,16 +111,14 @@ export function SleepCard() {
             variant="text"
             onClick={() => void refreshSleep()}
           />
-          {heading(copy.idleTimeout)}
+          <SubHeading title={copy.idleTimeout} />
           <ToggleRow
             title={copy.sleepWhenIdle}
             supporting={copy.keepAwake}
             value={sleepEnabled}
             onChange={setSleepEnabled}
           />
-          <Text style={{ typography: "titleMedium" }} color={colors.onSurface}>
-            {timeoutLabel}
-          </Text>
+          <SliderLabel text={timeoutLabel} />
           <Slider
             value={timeout}
             min={0}
@@ -154,7 +150,7 @@ export function SleepCard() {
             enabled={!!sleepState}
             onClick={() => void setIdleTimeout()}
           />
-          {heading(copy.sleepMode)}
+          <SubHeading title={copy.sleepMode} />
           <ModeRow
             title={copy.automatic}
             description={copy.automaticDescription}

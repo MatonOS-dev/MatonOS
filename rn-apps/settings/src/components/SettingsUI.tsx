@@ -188,6 +188,26 @@ const rowSymbols: Record<string, AndroidSymbol> = {
   [copy.sdkLevel]: "developer_board",
   [copy.gappsDeviceId]: "fingerprint",
 };
+/** Small heading inside a card, above a group of controls. */
+export function SubHeading({ title }: { title: string }) {
+  const colors = useMaterialColors();
+  return (
+    <Text style={{ typography: "titleSmall" }} color={colors.onSurfaceVariant}>
+      {title}
+    </Text>
+  );
+}
+
+/** The live value above a slider, sized like a row label. */
+export function SliderLabel({ text }: { text: string }) {
+  const colors = useMaterialColors();
+  return (
+    <Text style={{ typography: "bodyLarge" }} color={colors.onSurface}>
+      {text}
+    </Text>
+  );
+}
+
 export function StatusRow({
   label,
   value,

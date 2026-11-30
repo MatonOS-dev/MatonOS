@@ -14,6 +14,7 @@ import {
   ActionButton,
   SettingsCard,
   StatusRow,
+  SubHeading,
   ToggleRow,
 } from "../components/SettingsUI";
 import { copy } from "../strings";
@@ -155,7 +156,7 @@ function SecondaryControls({
   ));
   const arrangement = monitor.enabled && !monitor.primary ? (
     <Column verticalArrangement={{ spacedBy: 4 }}>
-      <Text style={{ typography: "titleSmall" }}>{copy.displayPosition}</Text>
+      <SubHeading title={copy.displayPosition} />
       <FlowRow horizontalArrangement={{ spacedBy: 8 }}>{sides}</FlowRow>
     </Column>
   ) : null;
@@ -206,11 +207,11 @@ function MonitorCard({
   );
   const settings = monitor.enabled ? (
     <Column verticalArrangement={{ spacedBy: 8 }}>
-      <Text style={{ typography: "titleSmall" }}>{copy.displayResolution}</Text>
+      <SubHeading title={copy.displayResolution} />
       <ResolutionPicker monitor={monitor} call={call} />
-      <Text style={{ typography: "titleSmall" }}>{copy.displayScale}</Text>
+      <SubHeading title={copy.displayScale} />
       <FlowRow horizontalArrangement={{ spacedBy: 8 }}>{scales}</FlowRow>
-      <Text style={{ typography: "titleSmall" }}>{copy.displayRotation}</Text>
+      <SubHeading title={copy.displayRotation} />
       <FlowRow horizontalArrangement={{ spacedBy: 8 }}>{rotations}</FlowRow>
     </Column>
   ) : null;

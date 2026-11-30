@@ -9,6 +9,7 @@ import {
   ModeRow,
   SectionHeader,
   SettingsCard,
+  SliderLabel,
   StatusRow,
 } from "../components/SettingsUI";
 import { DisplayCards } from "./DisplaySection";
@@ -122,9 +123,7 @@ export function HardwareSection() {
       : copy.notDetected;
   const audioDeviceRows = audioDevices.map((device) => (
     <Column key={device.id} modifiers={[fillMaxWidth()]} verticalArrangement={{ spacedBy: 6 }}>
-      <Text style={{ typography: "titleMedium" }} color={colors.onSurface}>
-        {device.name}: {device.multiplier.toFixed(2)}×
-      </Text>
+      <SliderLabel text={`${device.name}: ${device.multiplier.toFixed(2)}×`} />
       <Slider
         value={Math.round(device.multiplier * 100)}
         min={50}
