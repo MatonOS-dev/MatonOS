@@ -1,0 +1,37 @@
+{
+  "name": "matonos-calculator",
+  "version": "1.0.0",
+  "private": true,
+  "main": "expo-router/entry",
+  "scripts": {
+    "start": "expo start --port 8090",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src app --max-warnings=0"
+  },
+  "dependencies": {
+    "@expo/ui": "57.0.20",
+    "expo": "57.0.25",
+    "expo-clipboard": "~57.0.2",
+    "expo-router": "~57.0.23",
+    "expo-splash-screen": "~57.0.4",
+    "expo-status-bar": "~57.0.1",
+    "expo-system-ui": "~57.0.4",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "react-native": "0.86.3",
+    "react-native-safe-area-context": "~5.7.0"
+  },
+  "devDependencies": {
+    "@babel/core": "7.29.7",
+    "@eslint/js": "10.0.1",
+    "@types/react": "19.2.4",
+    "babel-preset-expo": "57.0.13",
+    "eslint": "10.11.0",
+    "eslint-config-prettier": "10.1.8",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "prettier": "3.9.9",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.70.1"
+  },
+  "engines": { "node": "22.x", "npm": "9.x" }
+}

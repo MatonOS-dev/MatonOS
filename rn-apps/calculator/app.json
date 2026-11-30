@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "Calculator",
+    "slug": "matonos-calculator",
+    "version": "1.0.0",
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "android": { "package": "org.matonos.calculator", "versionCode": 1 },
+    "plugins": ["expo-splash-screen", "expo-router"],
+    "experiments": { "autolinkingModuleResolution": true },
+    "scheme": "matonos-calculator"
+  }
+}
