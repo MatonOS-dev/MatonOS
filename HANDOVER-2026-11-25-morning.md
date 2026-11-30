@@ -808,3 +808,4 @@ happened on live133. Instead, on live136 I reloaded hwsim by hand with
   `-device vhost-vsock-pci,guest-cid=3` (host: sudo chown hanro50 /dev/vhost-vsock after each host boot); adb root
   via localhost:5560, `setprop service.adb.listen_addrs tcp:5555,vsock:5555; stop adbd; start adbd`,
   `adb connect vsock:3:5555`, then `ip link set eth0 down` → eth1 holds 192.168.0.9. Use adb -s vsock:3:5555 after.
+- 22:25 UTC+2 (20:25 VM): user picked MacBook Air in Settings → raop sink loaded, probe streamed 5 s, HAL setUsable=1 + published. Connect-on-select works on 193b.
