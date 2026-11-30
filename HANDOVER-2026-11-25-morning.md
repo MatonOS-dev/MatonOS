@@ -740,3 +740,7 @@ happened on live133. Instead, on live136 I reloaded hwsim by hand with
 - System update "Bridge unavailable": denial { call } matonos_system_bridge -> matonos_addon_manager; fixed in 208d39ac. The client maps any non-security exception to BRIDGE_UNAVAILABLE.
 - build-189 (dt 208d39ac) started 09:42 on server. Next: install test + verify the above. Queued: Display arrangement view (DisplayTopology, set via bridge).
 - Gotcha: the server shell is zsh. An unmatched glob aborts the command line, and $VAR is not word-split (kill $P did nothing).
+- 11:05 build-189 done. Live and installed boots both take 32 s headless; with gtk,gl=on the live boot took about 6 min and SystemUI/Launcher3 ANR'd (TouchInteractionService waiting on a hwui hardware bitmap), so that's the window GPU mode, not the build. Installed to NVMe: complete.
+- Verified on installed 189: System update reaches the server (add-ons denial gone); caption "none" shows the stock caption; tray "none" shows no tray; start page = System update; nav lists everything.
+- Open: the check returns 400 "Missing field: update_id". The contract requires the device's current update_id, but nothing on the device knows it and updater/UpdateService.ts (user-owned) doesn't send it. Proposed: bake ro.matonos.update_id at build time (the publisher uses the same number) and have the client send it. Waiting for the user.
+- One booting image is now ~/matonos/vm/live189 (live188 deleted).
