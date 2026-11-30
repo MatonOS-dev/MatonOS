@@ -82,6 +82,17 @@ android_app_import {
     preprocessed: true,
 }
 
+android_app_import {
+    name: "MatonCalendar",
+    optional_uses_libs: [
+        "androidx.window.extensions",
+        "androidx.window.sidecar",
+    ],
+    apk: "apps-built/Calendar.apk",
+    product_specific: true,
+    preprocessed: true,
+}
+
 // Store source plugin (buildinfra/apps/apps.list); unprivileged, own key.
 android_app_import {
     name: "MatonFdroidSource",
