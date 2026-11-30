@@ -1,0 +1,42 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'org.matonos.terminal'
+    compileSdk = 37
+    buildToolsVersion = '36.0.0'
+    defaultConfig {
+        applicationId 'org.matonos.terminal'
+        minSdk = 37
+        targetSdk = 37
+        versionCode = 1
+        versionName = '1.0'
+    }
+    def signingStore = System.getenv('MATON_SIGNING_STORE_FILE')
+    if (signingStore) {
+        signingConfigs {
+            release {
+                storeFile file(signingStore)
+                storePassword System.getenv('MATON_SIGNING_STORE_PASSWORD')
+                keyAlias System.getenv('MATON_SIGNING_KEY_ALIAS')
+                keyPassword System.getenv('MATON_SIGNING_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (signingStore) signingConfig signingConfigs.release
+            minifyEnabled = false
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.github.MuntashirAkon:libadb-android:3.1.1'
+    implementation 'com.github.MuntashirAkon:sun-security-android:1.1'
+    implementation 'org.conscrypt:conscrypt-android:2.5.3'
+    implementation 'com.github.termux.termux-app:terminal-view:v0.118.0'
+}
