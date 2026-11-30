@@ -27,7 +27,6 @@ import {
   verticalScroll,
 } from "@expo/ui/jetpack-compose/modifiers";
 import { usePathname, useRouter } from "expo-router";
-import { MatonOS } from "../bridge/MatonOS";
 import { useDeveloperOptions } from "../context/DeveloperOptionsContext";
 import { copy } from "../strings";
 import devicesIcon from "../../assets/icons/devices.xml";
