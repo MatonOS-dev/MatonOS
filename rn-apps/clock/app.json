@@ -1,0 +1,32 @@
+{
+  "expo": {
+    "name": "Clock",
+    "slug": "matonos-clock",
+    "version": "1.0.0",
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "android": {
+      "package": "org.matonos.clock",
+      "versionCode": 1,
+      "permissions": [
+        "android.permission.USE_EXACT_ALARM",
+        "android.permission.USE_FULL_SCREEN_INTENT",
+        "android.permission.RECEIVE_BOOT_COMPLETED",
+        "android.permission.POST_NOTIFICATIONS"
+      ]
+    },
+    "plugins": [
+      "expo-splash-screen",
+      "expo-router",
+      "expo-status-bar"
+    ],
+    "experiments": {
+      "autolinkingModuleResolution": true
+    },
+    "autolinking": {
+      "nativeModulesDir": "./modules"
+    },
+    "scheme": "matonos-clock"
+  }
+}

@@ -1,0 +1,4 @@
+plugins { id 'com.android.library'; id 'expo-module-gradle-plugin' }
+group = 'org.matonos.clock'
+version = '1.0.0'
+android { namespace 'org.matonos.clock'; defaultConfig { minSdk 32 } }
