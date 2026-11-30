@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "Contacts",
+    "slug": "matonos-contacts",
+    "version": "1.0.0",
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "android": {
+      "package": "org.matonos.contacts",
+      "versionCode": 1,
+      "permissions": [
+        "android.permission.READ_CONTACTS",
+        "android.permission.WRITE_CONTACTS"
+      ]
+    },
+    "plugins": [
+      "expo-splash-screen",
+      "expo-router",
+      "expo-status-bar"
+    ],
+    "experiments": {
+      "autolinkingModuleResolution": true
+    },
+    "autolinking": {}
+  }
+}
