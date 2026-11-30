@@ -1,0 +1,76 @@
+--- a/Android.bp
++++ b/Android.bp
+@@ -155,16 +155,12 @@
+         },
+         x86_64: {
+             cflags: [
+-                "-mavx2",
+-                "-mfma",
+                 "-msse2",
+                 "-msse3",
+             ],
+         },
+         x86: {
+             cflags: [
+-                "-mavx2",
+-                "-mfma",
+                 "-msse2",
+                 "-msse3",
+             ],
+@@ -347,6 +343,18 @@
+     ],
+     host_supported: true,
+     arch: {
++        x86: {
++            cflags: [
++                "-mavx2",
++                "-mfma",
++            ],
++        },
++        x86_64: {
++            cflags: [
++                "-mavx2",
++                "-mfma",
++            ],
++        },
+         arm: {
+             enabled: false,
+         },
+@@ -1640,6 +1648,18 @@
+     ],
+     host_supported: true,
+     arch: {
++        x86: {
++            cflags: [
++                "-mavx2",
++                "-mfma",
++            ],
++        },
++        x86_64: {
++            cflags: [
++                "-mavx2",
++                "-mfma",
++            ],
++        },
+         arm: {
+             enabled: false,
+         },
+@@ -3896,6 +3916,18 @@
+     srcs: ["modules/audio_processing/agc2/rnn_vad/vector_math_avx2.cc"],
+     host_supported: true,
+     arch: {
++        x86: {
++            cflags: [
++                "-mavx2",
++                "-mfma",
++            ],
++        },
++        x86_64: {
++            cflags: [
++                "-mavx2",
++                "-mfma",
++            ],
++        },
+         arm: {
+             enabled: false,
+         },

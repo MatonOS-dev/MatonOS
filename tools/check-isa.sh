@@ -135,9 +135,9 @@ DISPATCH = [
      re.compile(r'^(?:.*(?:AVX2|AVX|SSE4|SSSE3).*(?:\.cfi)?|.*_(?:avx2|avx|sse4|ssse3)|hsw::.*|avx::.*)$'),
      'libyuv source uses InitCpuFlags/MaskCpuFlags and runtime-selected row-function tables; codec/plugin call sites use those dispatched tables.'),
     # WebRTC's audio processing selects optimized kernels through CPUFeatures.
-    (re.compile(r'(?:^|/)libaudiopreprocessing\.so$'),
-     re.compile(r'^(?:WebRtc.*|webrtc::.*|rtc::.*)$'),
-     'WebRTC audio_processing common_audio uses CpuFeatures/runtime dispatch when selecting optimized DSP kernels.'),
+    (re.compile(r'(?:^|/)lib(?:audiopreprocessing|preprocessingaidl)\.so$'),
+     re.compile(r'^webrtc::.*(?:AVX2|Avx2|avx2).*$'),
+     'WebRTC builds only its *_avx2 kernel targets with -mavx2 (patches/external/webrtc) and selects them via GetCPUInfo(kAVX2).'),
     # simdutf's implementation::detect_best_supported() chooses these targets.
     (re.compile(r'(?:^|/)libhttpengine\.so$'),
      re.compile(r'^.*simdutf::(?:haswell|icelake|westmere|fallback)::.*$'),
