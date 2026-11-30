@@ -838,3 +838,4 @@ happened on live133. Instead, on live136 I reloaded hwsim by hand with
   Settings "Microphones" card (radio + level). Not yet compiled (app build needs server SDK stubs) → build-195.
 
 - 2b76cc07: Hardware page split per user — nav now Display / Wireless / Audio (outputs, microphones, remote speakers) / Cameras / Power (battery + sleep); /hardware route removed. Rides build-195.
+- 23:36 build-194 stopped; build-196 started (dt 4090b5b7: hardware split + PipeWire stamp). Build script trimmed (no policy gate, no 0004 revert / metadata-enc checkout). Next speed-up: two-pass APEX build in tools/build.sh.
