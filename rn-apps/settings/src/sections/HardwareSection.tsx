@@ -33,6 +33,7 @@ export function HardwareSection() {
   const [hardware, setHardware] = useState<HardwareState | null>(null);
   const [defaultOutput, setDefaultOutput] = useState("");
   const [audioDevices, setAudioDevices] = useState<Array<{ id: string; name: string; multiplier: number }>>([]);
+  const [offlineSpeakers, setOfflineSpeakers] = useState<Array<{ id: string; name: string }>>([]);
   const [wifiDevices, setWifiDevices] = useState<RadioDevice[] | null>(null);
   const [bluetoothDevices, setBluetoothDevices] = useState<RadioDevice[] | null>(null);
   const router = useRouter();
@@ -47,17 +48,25 @@ export function HardwareSection() {
     } catch (error) {
       console.error("default audio output read failed", error);
     }
+    let devices: typeof audioDevices = [];
     try {
       const result = await MatonOS.call("audio", "get_devices");
       if (result.available) {
-        const state = JSON.parse(result.value) as { devices?: typeof audioDevices };
-        setAudioDevices(state.devices ?? []);
-      } else {
-        setAudioDevices([]);
+        devices = (JSON.parse(result.value) as { devices?: typeof audioDevices }).devices ?? [];
       }
     } catch (error) {
       console.error("audio device list read failed", error);
-      setAudioDevices([]);
+    }
+    setAudioDevices(devices);
+    // Discovered network speakers that are not usable yet: apps can't see them, Settings can.
+    try {
+      const result = await MatonOS.call("hardware", "network_speakers");
+      const speakers = result.available ? (JSON.parse(result.value) as Array<{ id: string; name: string }>) : [];
+      const usable = new Set(devices.map((device) => device.id));
+      setOfflineSpeakers(speakers.filter((speaker) => !usable.has(speaker.id)));
+    } catch (error) {
+      console.error("network speaker list read failed", error);
+      setOfflineSpeakers([]);
     }
     for (const [target, setDevices] of [
       ["wifi", setWifiDevices],
@@ -150,6 +159,23 @@ export function HardwareSection() {
       </Column>
     </Row>
   ));
+  for (const speaker of offlineSpeakers) {
+    audioDeviceRows.push(
+      <Row key={speaker.id} modifiers={[fillMaxWidth()]} verticalAlignment="center">
+        <RadioButton
+          selected={speaker.id === defaultOutput}
+          onClick={() => chooseOutput(speaker.id)}
+          colors={{ selectedColor: colors.primary, unselectedColor: colors.outline }}
+        />
+        <Column modifiers={[weight(1)]} verticalArrangement={{ spacedBy: 6 }}>
+          <SliderLabel text={speaker.name} />
+          <Text style={{ typography: "bodySmall" }} color={colors.onSurfaceVariant}>
+            {copy.speakerUnavailable}
+          </Text>
+        </Column>
+      </Row>,
+    );
+  }
   if (audioDeviceRows.length === 0) {
     audioDeviceRows.push(
       <Text key="none" style={{ typography: "bodySmall" }} color={colors.onSurfaceVariant}>

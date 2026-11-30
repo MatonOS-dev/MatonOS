@@ -22,6 +22,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
+import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 import vendor.matonos.channel.IChannel;
 
@@ -190,8 +192,26 @@ final class NetworkSpeakerDiscovery {
         // Replay repairs restarts; duplicates across service types/networks share a sink id.
         for (JSONObject props : desired.values()) send("network_upsert", props);
         if (channel != null) { published.clear(); published.putAll(desired); }
+        JSONArray list = new JSONArray();
+        for (JSONObject props : desired.values()) {
+            try {
+                list.put(new JSONObject().put("id", halAddress(props.getString("node.name")))
+                        .put("name", props.optString("node.description")));
+            } catch (JSONException e) { Log.e(TAG, "speaker list entry failed id=" + props.optString("id"), e); }
+        }
+        discovered = list.toString();
 
     }
+    /** Discovered speakers as [{id, name}], for Settings; includes ones apps can't see yet. */
+    static volatile String discovered = "[]";
+
+    /** The HAL's device address for a node: FNV-1a of node.name as a.b.c.d (ModulePipeWire.cpp). */
+    static String halAddress(String nodeName) {
+        int hash = 0x811c9dc5;
+        for (byte b : nodeName.getBytes(StandardCharsets.UTF_8)) { hash ^= (b & 0xff); hash *= 0x01000193; }
+        return (hash >>> 24) + "." + ((hash >>> 16) & 0xff) + "." + ((hash >>> 8) & 0xff) + "." + (hash & 0xff);
+    }
+
     private static boolean has(String value, String token) {
         for (String item : value.split(",")) if (item.equals(token)) return true;
         return false;
@@ -230,6 +250,10 @@ final class NetworkSpeakerDiscovery {
                 .put(prefix + ".hostname", hostname).put(prefix + ".ifindex", ifindex)
                 .put("node.description", info.getServiceName());
         if (!raop && ifname != null) props.put("snapcast.ifname", ifname).put("local.ifname", ifname);
+        // Settings lists speakers apps cannot see yet by the HAL address of this name.
+        // RAOP takes it as given; Snapcast always names itself snapcast_sink.<ip>.<port>.
+        props.put("node.name", raop ? "raop_sink." + hostname + "." + ip + "." + info.getPort()
+                : "snapcast_sink." + ip + "." + info.getPort());
         // Receivers that ask before accepting a sender show this name.
         if (raop) props.put("raop.client.name", deviceName());
         // Snapcast uses no TXT properties. RAOP mapping follows the pinned discover module.

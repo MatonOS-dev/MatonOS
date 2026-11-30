@@ -22,6 +22,7 @@ final class HardwareChannel extends IChannel.Stub {
 
     @Override public String call(String command, String jsonArgs) {
         if ("security".equals(command)) return security();
+        if ("network_speakers".equals(command)) return NetworkSpeakerDiscovery.discovered;
         if (!"summary".equals(command)) throw new IllegalArgumentException("unknown hardware command: " + command);
         try {
             JSONObject result = new JSONObject();

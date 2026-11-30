@@ -136,6 +136,7 @@ const en = {
   audio: "Audio",
   audioOutput: "Audio output",
   noAudioDevices: "No audio output devices are connected.",
+  speakerUnavailable: "Found on the network, but it isn't accepting audio from this device. Apps can't use it yet.",
   graphicsRenderer: "Graphics renderer",
   software: "Software",
   hardwareRenderer: "Hardware",
