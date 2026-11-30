@@ -468,6 +468,7 @@ public final class SystemBridgeService extends Service {
                 Settings.Secure.getUriFor(AUDIO_OUTPUT_SETTING), false,
                 new ContentObserver(audioChannelHandler) {
                     @Override public void onChange(boolean selfChange) {
+                        if (networkSpeakers != null) networkSpeakers.refresh();
                         updatePreferredMediaOutput();
                     }
                 });

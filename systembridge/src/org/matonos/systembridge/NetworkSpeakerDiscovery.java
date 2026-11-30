@@ -183,17 +183,20 @@ final class NetworkSpeakerDiscovery {
             channel = IChannel.Stub.asInterface(binder);
             send("network_reset", new JSONObject());
         }
-        Map<String, JSONObject> desired = new HashMap<>();
+        // Only the speaker the user picked in Settings gets a sink; the rest are listed, never contacted.
+        String chosen = Settings.Secure.getString(context.getContentResolver(), "matonos_audio_output");
+        Map<String, JSONObject> discoveredById = new HashMap<>(), desired = new HashMap<>();
         for (Entry entry : entries.values()) if (entry.properties != null) {
             String id = entry.properties.optString("id");
-            desired.put(id, entry.properties);
+            discoveredById.put(id, entry.properties);
+            if (halAddress(entry.properties.optString("node.name")).equals(chosen)) desired.put(id, entry.properties);
         }
         for (String old : published.keySet()) if (!desired.containsKey(old)) sendRemove(old);
         // Replay repairs restarts; duplicates across service types/networks share a sink id.
         for (JSONObject props : desired.values()) send("network_upsert", props);
         if (channel != null) { published.clear(); published.putAll(desired); }
         JSONArray list = new JSONArray();
-        for (JSONObject props : desired.values()) {
+        for (JSONObject props : discoveredById.values()) {
             try {
                 list.put(new JSONObject().put("id", halAddress(props.getString("node.name")))
                         .put("name", props.optString("node.description")));
@@ -202,6 +205,8 @@ final class NetworkSpeakerDiscovery {
         discovered = list.toString();
 
     }
+    /** Re-evaluates which speaker gets a sink after the chosen output changes. */
+    void refresh() { if (handler != null) handler.post(this::publish); }
     /** Discovered speakers as [{id, name}], for Settings; includes ones apps can't see yet. */
     static volatile String discovered = "[]";
 
