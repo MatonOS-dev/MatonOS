@@ -732,3 +732,11 @@ happened on live133. Instead, on live136 I reloaded hwsim by hand with
 - Installed disk: boots in 32 s, no crashes, only known /oem/media denials; all-apps key over Settings and home: no Launcher3 crash; play 288000/288000 frames, rec peak 8412, no capture stalls.
 - Boot animation still unseen by eye (headless at night). One booting image = ~/matonos/vm/live188 (live.img + installed target.img); live186/187 deleted.
 - 23:xx item 7 (media APEX) leftovers: camera roles already done 11-27; default music volume now 10/15 (ro.config.media_vol_default, e798dc3d), lands in next build — not worth a night build alone. Night queue empty otherwise.
+
+## 2026-11-30 — Settings feedback round (user back)
+- Done (codex 9e453c26..149fb187, review fix 9894871c, e9094765): Sleep under Hardware; System components under App settings with Android default ("none") / MatonOS (default) / third-party; GApps registration link + READ_GSERVICES; sign-in screen redesign; start page = System update; scrollable nav rail.
+- "none" handling: MatonSystemUI caption (21b86e7b), Launcher3 tray patch 0001. MatonSystemUI is persistent and can't be `adb install`ed on the locked image, so it needs build-189.
+- GApps device ID: on microG, the ID is "Unavailable" by design (microG only gives android_id to Google-signed apps or the device owner); it shows with Google's real GSF.
+- System update "Bridge unavailable": denial { call } matonos_system_bridge -> matonos_addon_manager; fixed in 208d39ac. The client maps any non-security exception to BRIDGE_UNAVAILABLE.
+- build-189 (dt 208d39ac) started 09:42 on server. Next: install test + verify the above. Queued: Display arrangement view (DisplayTopology, set via bridge).
+- Gotcha: the server shell is zsh. An unmatched glob aborts the command line, and $VAR is not word-split (kill $P did nothing).
