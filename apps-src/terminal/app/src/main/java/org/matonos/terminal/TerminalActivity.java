@@ -360,6 +360,33 @@ public final class TerminalActivity extends Activity {
             checkbox.setText(service.loadLabel(pm) + "  (" + pkg + ")"); checkbox.setTextColor(0xffeeeeee); checkbox.setChecked(enabled);
             checkbox.setOnCheckedChangeListener((button, checked) -> prefs.edit().putBoolean("backend:" + component, checked).apply());
             root.addView(checkbox);
+            TextView reason = text("Checking backend availability…", 13, false);
+            root.addView(reason);
+            Intent backendIntent = new Intent("org.matonos.terminal.BACKEND")
+                    .setComponent(new ComponentName(pkg, cls));
+            ServiceConnection probe = new ServiceConnection() {
+                @Override public void onServiceConnected(ComponentName name, IBinder binder) {
+                    try {
+                        Bundle info = ITerminalBackend.Stub.asInterface(binder).info();
+                        runOnUiThread(() -> {
+                            boolean available = info.getBoolean("available", false);
+                            reason.setText(available ? "Available" : info.getString("reason", "Backend unavailable"));
+                            if (!available) {
+                                checkbox.setEnabled(false);
+                                checkbox.setChecked(false);
+                                prefs.edit().putBoolean("backend:" + component, false).apply();
+                            }
+                        });
+                    } catch (Exception e) {
+                        Log.e(TAG, "Reading backend availability failed component=" + name, e);
+                        runOnUiThread(() -> { reason.setText("Could not read backend availability: " + e.getMessage()); checkbox.setEnabled(false); });
+                    } finally { try { unbindService(this); } catch (Exception ignored) { } }
+                }
+                @Override public void onServiceDisconnected(ComponentName name) { runOnUiThread(() -> reason.setText("Backend disconnected")); }
+            };
+            if (!bindService(backendIntent, probe, BIND_AUTO_CREATE)) {
+                reason.setText("Backend service could not be started"); checkbox.setEnabled(false);
+            }
         }
         java.util.ArrayList<String> defaultLabels = new java.util.ArrayList<>();
         java.util.ArrayList<String> defaultComponents = new java.util.ArrayList<>();

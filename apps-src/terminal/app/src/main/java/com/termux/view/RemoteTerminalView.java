@@ -10,6 +10,8 @@ import android.view.KeyEvent;
 import android.view.GestureDetector;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.MenuItem;
+import android.widget.PopupMenu;
 import android.view.inputmethod.InputMethodManager;
 import android.view.inputmethod.BaseInputConnection;
 import android.view.inputmethod.EditorInfo;
@@ -28,6 +30,13 @@ public final class RemoteTerminalView extends View {
     private boolean altDown;
     private int topRow;
     private boolean allSelected;
+    private boolean selecting;
+    private boolean mouseSelecting;
+    private boolean longPressed;
+    private boolean draggingStartHandle;
+    private int selectionStartX, selectionStartY, selectionEndX, selectionEndY;
+    private int clickCount;
+    private long lastClickTime;
     private float touchY;
     private final GestureDetector gestures;
 
@@ -37,6 +46,7 @@ public final class RemoteTerminalView extends View {
         setFocusable(true);
         setFocusableInTouchMode(true);
         setBackgroundColor(Color.rgb(16, 16, 16));
+        selectionHandlePaint.setColor(0xff80cbc4);
         setLayerType(View.LAYER_TYPE_SOFTWARE, null);
     }
 
@@ -69,12 +79,22 @@ public final class RemoteTerminalView extends View {
         super.onDraw(canvas);
         canvas.drawColor(0xff101010);
         if (session != null) renderer.render(session.emulator(), canvas, topRow,
-                allSelected ? 0 : -1, allSelected ? 0 : -1,
-                allSelected ? session.emulator().mColumns - 1 : -1,
-                allSelected ? session.emulator().mRows - 1 : -1);
+                allSelected ? 0 : (selecting ? Math.min(selectionStartX, selectionEndX) : -1),
+                allSelected ? -session.emulator().getScreen().getActiveTranscriptRows() : (selecting ? Math.min(selectionStartY, selectionEndY) : -1),
+                allSelected ? session.emulator().mColumns - 1 : (selecting ? Math.max(selectionStartX, selectionEndX) : -1),
+                allSelected ? session.emulator().mRows - 1 : (selecting ? Math.max(selectionStartY, selectionEndY) : -1));
+        if (selecting && !allSelected) {
+            float radius = Math.max(7, renderer.mFontWidth * .35f);
+            canvas.drawCircle((selectionStartX + .5f) * renderer.mFontWidth,
+                    (selectionStartY - topRow + 1) * renderer.mFontLineSpacing, radius, selectionHandlePaint);
+            canvas.drawCircle((selectionEndX + .5f) * renderer.mFontWidth,
+                    (selectionEndY - topRow + 1) * renderer.mFontLineSpacing, radius, selectionHandlePaint);
+        }
     }
 
     public void redraw() { postInvalidateOnAnimation(); }
+
+    private final android.graphics.Paint selectionHandlePaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
 
     public void copyTranscript() {
         if (session == null) return;
@@ -85,7 +105,58 @@ public final class RemoteTerminalView extends View {
 
     public void selectAll() { allSelected = true; invalidate(); }
 
-    public void copySelection() { if (allSelected) copyTranscript(); }
+    public void copySelection() {
+        if (session == null || (!allSelected && !selecting)) return;
+        int startY = Math.min(selectionStartY, selectionEndY), endY = Math.max(selectionStartY, selectionEndY);
+        int startX = selectionStartY <= selectionEndY ? selectionStartX : selectionEndX;
+        int endX = selectionStartY <= selectionEndY ? selectionEndX : selectionStartX;
+        String text = allSelected ? session.emulator().getScreen().getTranscriptText()
+                : session.emulator().getScreen().getSelectedText(startX, startY, endX, endY);
+        if (text == null || text.isEmpty()) return;
+        ClipboardManager clipboard = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
+        clipboard.setPrimaryClip(ClipData.newPlainText("terminal", text));
+    }
+
+    public boolean hasSelection() { return allSelected || selecting; }
+
+    private int[] cellAt(float x, float y) {
+        int col = Math.max(0, Math.min(session.emulator().mColumns - 1, (int) (x / renderer.mFontWidth)));
+        int row = Math.max(-session.emulator().getScreen().getActiveTranscriptRows(), Math.min(session.emulator().mRows - 1, topRow + (int) (y / renderer.mFontLineSpacing)));
+        return new int[]{col, row};
+    }
+
+    private void beginSelection(float x, float y, int kind) {
+        int[] cell = cellAt(x, y);
+        allSelected = false; selecting = true;
+        if (kind == 1) {
+            String word = session.emulator().getScreen().getWordAtLocation(cell[0], cell[1]);
+            if (word != null && !word.isEmpty()) {
+                int start = Math.max(0, cell[0] - word.length() / 2);
+                selectionStartX = start; selectionEndX = Math.min(session.emulator().mColumns - 1, start + word.length() - 1);
+                selectionStartY = selectionEndY = cell[1]; invalidate(); return;
+            }
+        }
+        if (kind == 2) { cell[0] = 0; selectionEndX = session.emulator().mColumns - 1; }
+        selectionStartX = selectionEndX = cell[0]; selectionStartY = selectionEndY = cell[1]; invalidate();
+    }
+
+    private void updateSelection(float x, float y) {
+        if (!selecting) return;
+        int[] cell = cellAt(x, y);
+        if (draggingStartHandle) { selectionStartX = cell[0]; selectionStartY = cell[1]; }
+        else { selectionEndX = cell[0]; selectionEndY = cell[1]; }
+        if (y < 0) topRow = Math.min(0, topRow - 1);
+        else if (y > getHeight()) topRow = Math.max(-session.emulator().getScreen().getActiveTranscriptRows(), topRow + 1);
+        invalidate();
+    }
+
+    private void openSelectionMenu(float x, float y) {
+        PopupMenu menu = new PopupMenu(getContext(), this);
+        menu.getMenu().add("Copy").setOnMenuItemClickListener(item -> { copySelection(); return true; });
+        menu.getMenu().add("Paste").setOnMenuItemClickListener(item -> { pasteClipboard(); return true; });
+        menu.getMenu().add("Select all").setOnMenuItemClickListener(item -> { selectAll(); return true; });
+        menu.show();
+    }
 
     public void pasteClipboard() {
         if (session == null) return;
@@ -99,16 +170,59 @@ public final class RemoteTerminalView extends View {
     public RemoteTerminalEngine engine() { return session; }
 
     @Override public boolean onTouchEvent(MotionEvent event) {
+        if (session == null) return true;
+        boolean mouse = event.isFromSource(android.view.InputDevice.SOURCE_MOUSE);
+        if (mouse && session.emulator().isMouseTrackingActive() && (event.getMetaState() & KeyEvent.META_SHIFT_ON) == 0) {
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE || action == MotionEvent.ACTION_UP) {
+                int button = action == MotionEvent.ACTION_MOVE ? TerminalEmulator.MOUSE_LEFT_BUTTON_MOVED : TerminalEmulator.MOUSE_LEFT_BUTTON;
+                int[] cell = cellAt(event.getX(), event.getY());
+                session.emulator().sendMouseEvent(button, cell[0] + 1, cell[1] - topRow + 1, action != MotionEvent.ACTION_UP);
+                return true;
+            }
+        }
+        if (mouse && event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            if (event.getButtonState() == MotionEvent.BUTTON_SECONDARY) openSelectionMenu(event.getX(), event.getY());
+            else if (event.getButtonState() == MotionEvent.BUTTON_TERTIARY) pasteClipboard();
+            else { mouseSelecting = true; beginSelection(event.getX(), event.getY(), 0); }
+            return true;
+        }
+        if (mouse && event.getActionMasked() == MotionEvent.ACTION_MOVE && mouseSelecting) { updateSelection(event.getX(), event.getY()); return true; }
+        if (mouse && event.getActionMasked() == MotionEvent.ACTION_UP) { mouseSelecting = false; return true; }
         gestures.onTouchEvent(event);
         if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
             touchY = event.getY();
+            longPressed = false;
+            draggingStartHandle = selecting && Math.abs(event.getX() - (selectionStartX + .5f) * renderer.mFontWidth) < renderer.mFontWidth * 2
+                    && Math.abs(event.getY() - (selectionStartY - topRow + 1) * renderer.mFontLineSpacing) < renderer.mFontLineSpacing * 2;
+            long now = System.currentTimeMillis(); clickCount = now - lastClickTime < 450 ? clickCount + 1 : 1; lastClickTime = now;
+            if (clickCount >= 2) beginSelection(event.getX(), event.getY(), clickCount >= 3 ? 2 : 1);
             requestFocus();
+        } else if (event.getActionMasked() == MotionEvent.ACTION_MOVE && selecting && (clickCount > 1 || longPressed || draggingStartHandle)) {
+            updateSelection(event.getX(), event.getY());
+        } else if (event.getActionMasked() == MotionEvent.ACTION_UP && selecting && (clickCount > 1 || longPressed || draggingStartHandle)) {
+            clickCount = 0;
+            draggingStartHandle = false;
         } else if (event.getActionMasked() == MotionEvent.ACTION_UP && Math.abs(event.getY() - touchY) < 12) {
             performClick();
             InputMethodManager input = (InputMethodManager) getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
             input.showSoftInput(this, InputMethodManager.SHOW_IMPLICIT);
         }
         return true;
+    }
+
+    @Override public boolean onGenericMotionEvent(MotionEvent event) {
+        if (session != null && event.isFromSource(android.view.InputDevice.SOURCE_MOUSE) && event.getAction() == MotionEvent.ACTION_SCROLL) {
+            if (session.emulator().isMouseTrackingActive() && (event.getMetaState() & KeyEvent.META_SHIFT_ON) == 0) {
+                int code = event.getAxisValue(MotionEvent.AXIS_VSCROLL) > 0 ? TerminalEmulator.MOUSE_WHEELUP_BUTTON : TerminalEmulator.MOUSE_WHEELDOWN_BUTTON;
+                int[] cell = cellAt(event.getX(), event.getY()); session.emulator().sendMouseEvent(code, cell[0] + 1, cell[1] - topRow + 1, true);
+            } else {
+                int delta = event.getAxisValue(MotionEvent.AXIS_VSCROLL) > 0 ? -3 : 3;
+                topRow = Math.max(-session.emulator().getScreen().getActiveTranscriptRows(), Math.min(0, topRow + delta)); invalidate();
+            }
+            return true;
+        }
+        return super.onGenericMotionEvent(event);
     }
 
     @Override public boolean performClick() {
@@ -118,6 +232,7 @@ public final class RemoteTerminalView extends View {
 
     private final class ScrollGesture extends GestureDetector.SimpleOnGestureListener {
         @Override public boolean onDown(MotionEvent event) { return true; }
+        @Override public void onLongPress(MotionEvent event) { if (session != null) { longPressed = true; beginSelection(event.getX(), event.getY(), 0); } }
         @Override public boolean onScroll(MotionEvent first, MotionEvent current, float distanceX, float distanceY) {
             if (session == null) return false;
             int delta = Math.round(distanceY / Math.max(1, renderer.mFontLineSpacing));
@@ -146,7 +261,11 @@ public final class RemoteTerminalView extends View {
     }
 
     @Override public boolean onKeyDown(int keyCode, KeyEvent event) {
-        allSelected = false;
+        boolean ctrl = (event.getMetaState() & KeyEvent.META_CTRL_ON) != 0 || ctrlDown;
+        boolean meta = (event.getMetaState() & KeyEvent.META_META_ON) != 0;
+        if ((ctrl && event.isShiftPressed() && keyCode == KeyEvent.KEYCODE_C) || (meta && keyCode == KeyEvent.KEYCODE_C)) { copySelection(); return true; }
+        if (ctrl && event.isShiftPressed() && keyCode == KeyEvent.KEYCODE_V || meta && keyCode == KeyEvent.KEYCODE_V) { pasteClipboard(); return true; }
+        if (!ctrl || keyCode != KeyEvent.KEYCODE_C) { allSelected = false; if (keyCode != KeyEvent.KEYCODE_CTRL_LEFT && keyCode != KeyEvent.KEYCODE_CTRL_RIGHT) selecting = false; }
         if (keyCode == KeyEvent.KEYCODE_CTRL_LEFT || keyCode == KeyEvent.KEYCODE_CTRL_RIGHT) { ctrlDown = true; return true; }
         if (keyCode == KeyEvent.KEYCODE_ALT_LEFT || keyCode == KeyEvent.KEYCODE_ALT_RIGHT) { altDown = true; return true; }
         if (event.getAction() != KeyEvent.ACTION_DOWN) return true;

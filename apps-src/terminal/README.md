@@ -14,7 +14,15 @@ pairing again. A successful connection opens an ADB shell-v2 stream with a
 shell-v1 fallback. The Termux terminal-emulator parses VT sequences and the
 Termux renderer draws the terminal. The app supports multiple shell sessions,
 interactive keyboard/IME input, Ctrl/Alt/Esc and arrow keys, resize updates
-over shell-v2, clipboard shortcuts, and font-size shortcuts. Android 17's
+over shell-v2, mouse and touch text selection, clipboard shortcuts, and
+font-size shortcuts. Left mouse drag selects; double-click selects a word;
+triple-click selects a line. Touch long-press starts selection and the visible
+endpoint handles can be dragged. Dragging past the view edges scrolls through
+scrollback. Ctrl+Shift+C and Meta+C copy only a selection, and do nothing
+without one; Ctrl+C still reaches the shell. Middle-click pastes and
+right-click opens Copy/Paste/Select all. When the shell requests xterm mouse
+reporting, mouse input is sent to it; holding Shift restores local selection
+and scrolling. Android 17's
 local-network runtime permission is requested before NSD or local TCP access.
 
 Terminal backends use the exported AIDL contract documented in
@@ -22,8 +30,9 @@ Terminal backends use the exported AIDL contract documented in
 contract. The Backends screen discovers services and defaults preinstalled
 services to enabled; users can enable other installed services. `New tab
 with…` offers enabled services. The current default remains local ADB.
-Shortcuts include Ctrl+Shift+C/V and Meta+C/V/A/T/W/+/−/0. The compact view
-supports select-all but does not implement drag selection.
+Shortcuts include Ctrl+Shift+C/V and Meta+C/V/A/T/W/+/−/0. The Backends screen
+calls each service's `info()`, displays its availability reason, and disables
+unavailable entries.
 
 ## Build
 
@@ -65,9 +74,6 @@ key.
   pairing against its own adbd.
 - If the shell-v2 service cannot be opened, shell-v1 is used. Shell-v1 cannot
   receive PTY window-size packets, though the terminal display still resizes.
-- Clipboard Copy exports the terminal scrollback transcript rather than a
-  drag-selected range. The terminal backend does not implement a selectable
-  range UI yet.
 - External backend discovery, authorization and runtime behavior have not
   been exercised on-device. The AIDL byte-array transport is intended for
   output chunks; high-throughput backends may need a versioned pipe transport.
