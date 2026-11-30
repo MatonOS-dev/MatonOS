@@ -1,0 +1,10 @@
+{
+  "platforms": [
+    "android"
+  ],
+  "android": {
+    "modules": [
+      "org.matonos.music.media.MatonosMediaModule"
+    ]
+  }
+}

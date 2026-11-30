@@ -1,0 +1,12 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'org.matonos.music.media'
+version = '1.0.0'
+
+android {
+  namespace 'org.matonos.music.media'
+  defaultConfig { minSdk 24; versionCode 1; versionName '1.0.0' }
+}
