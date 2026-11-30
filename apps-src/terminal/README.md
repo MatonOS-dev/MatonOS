@@ -17,6 +17,14 @@ interactive keyboard/IME input, Ctrl/Alt/Esc and arrow keys, resize updates
 over shell-v2, clipboard shortcuts, and font-size shortcuts. Android 17's
 local-network runtime permission is requested before NSD or local TCP access.
 
+Terminal backends use the exported AIDL contract documented in
+[`BACKENDS.md`](BACKENDS.md). The bundled local ADB service uses that same
+contract. The Backends screen discovers services and defaults preinstalled
+services to enabled; users can enable other installed services. `New tab
+with…` offers enabled services. The current default remains local ADB.
+Shortcuts include Ctrl+Shift+C/V and Meta+C/V/A/T/W/+/−/0. The compact view
+supports select-all but does not implement drag selection.
+
 ## Build
 
 ```sh
@@ -45,6 +53,9 @@ key.
 6. Turn Wireless debugging off and try connecting. The app should report the
    unavailable connection and offer Developer options; it must not enable the
    setting.
+7. Test the Meta shortcuts with a hardware keyboard. Meta+C without a
+   selection must not send Ctrl+C; Meta+T opens the backend picker and Meta+W
+   closes the active tab.
 
 ## Open issues
 
@@ -57,4 +68,7 @@ key.
 - Clipboard Copy exports the terminal scrollback transcript rather than a
   drag-selected range. The terminal backend does not implement a selectable
   range UI yet.
+- External backend discovery, authorization and runtime behavior have not
+  been exercised on-device. The AIDL byte-array transport is intended for
+  output chunks; high-throughput backends may need a versioned pipe transport.
 - No device/QEMU verification has been performed yet.

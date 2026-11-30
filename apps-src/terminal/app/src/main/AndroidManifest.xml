@@ -1,13 +1,19 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <permission android:name="org.matonos.permission.BIND_TERMINAL_BACKEND" android:protectionLevel="signature|privileged" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+    <uses-permission android:name="org.matonos.permission.BIND_TERMINAL_BACKEND" />
+    <queries><intent><action android:name="org.matonos.terminal.BACKEND" /></intent></queries>
     <application
         android:label="Terminal"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:usesCleartextTraffic="false">
+        <service android:name=".AdbBackendService" android:exported="true" android:permission="org.matonos.permission.BIND_TERMINAL_BACKEND">
+            <intent-filter><action android:name="org.matonos.terminal.BACKEND" /></intent-filter>
+        </service>
         <activity
             android:name=".TerminalActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"

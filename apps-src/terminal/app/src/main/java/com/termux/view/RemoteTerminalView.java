@@ -27,6 +27,7 @@ public final class RemoteTerminalView extends View {
     private boolean ctrlDown;
     private boolean altDown;
     private int topRow;
+    private boolean allSelected;
     private float touchY;
     private final GestureDetector gestures;
 
@@ -67,7 +68,10 @@ public final class RemoteTerminalView extends View {
     @Override protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
         canvas.drawColor(0xff101010);
-        if (session != null) renderer.render(session.emulator(), canvas, topRow, -1, -1, -1, -1);
+        if (session != null) renderer.render(session.emulator(), canvas, topRow,
+                allSelected ? 0 : -1, allSelected ? 0 : -1,
+                allSelected ? session.emulator().mColumns - 1 : -1,
+                allSelected ? session.emulator().mRows - 1 : -1);
     }
 
     public void redraw() { postInvalidateOnAnimation(); }
@@ -78,6 +82,10 @@ public final class RemoteTerminalView extends View {
         ClipboardManager clipboard = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
         clipboard.setPrimaryClip(ClipData.newPlainText("terminal", text));
     }
+
+    public void selectAll() { allSelected = true; invalidate(); }
+
+    public void copySelection() { if (allSelected) copyTranscript(); }
 
     public void pasteClipboard() {
         if (session == null) return;
@@ -138,6 +146,7 @@ public final class RemoteTerminalView extends View {
     }
 
     @Override public boolean onKeyDown(int keyCode, KeyEvent event) {
+        allSelected = false;
         if (keyCode == KeyEvent.KEYCODE_CTRL_LEFT || keyCode == KeyEvent.KEYCODE_CTRL_RIGHT) { ctrlDown = true; return true; }
         if (keyCode == KeyEvent.KEYCODE_ALT_LEFT || keyCode == KeyEvent.KEYCODE_ALT_RIGHT) { altDown = true; return true; }
         if (event.getAction() != KeyEvent.ACTION_DOWN) return true;

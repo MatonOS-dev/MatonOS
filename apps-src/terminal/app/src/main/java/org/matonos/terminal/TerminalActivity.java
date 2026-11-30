@@ -5,6 +5,9 @@ import android.content.Intent;
 import android.net.nsd.NsdManager;
 import android.net.nsd.NsdServiceInfo;
 import android.os.Bundle;
+import android.os.IBinder;
+import android.content.ComponentName;
+import android.content.ServiceConnection;
 import android.provider.Settings;
 import android.text.InputType;
 import android.util.Log;
@@ -24,8 +27,6 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
 import java.net.InetAddress;
 import java.net.NetworkInterface;
 import java.util.ArrayList;
@@ -33,8 +34,10 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import org.matonos.terminal.backend.ITerminalBackend;
+import org.matonos.terminal.backend.ITerminalClient;
+import org.matonos.terminal.backend.ITerminalSession;
 
-import io.github.muntashirakon.adb.AdbStream;
 import com.termux.terminal.RemoteTerminalEngine;
 import com.termux.view.RemoteTerminalView;
 import org.conscrypt.Conscrypt;
@@ -61,6 +64,11 @@ public final class TerminalActivity extends Activity {
     private float fontSize = 14f;
     private NsdManager nsd;
     private NsdManager.DiscoveryListener discovery;
+    private ITerminalBackend adbBackend;
+    private final ServiceConnection backendConnection = new ServiceConnection() {
+        @Override public void onServiceConnected(ComponentName name, IBinder service) { adbBackend = ITerminalBackend.Stub.asInterface(service); }
+        @Override public void onServiceDisconnected(ComponentName name) { adbBackend = null; Log.e(TAG, "ADB backend service disconnected component=" + name); }
+    };
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -73,6 +81,8 @@ public final class TerminalActivity extends Activity {
             Log.e(TAG, "Failed to initialize persistent ADB identity / TLS provider", e);
         }
         nsd = (NsdManager) getSystemService(NSD_SERVICE);
+        fontSize = getSharedPreferences("terminal", MODE_PRIVATE).getFloat("font_size", 14f);
+        bindService(new Intent(this, AdbBackendService.class), backendConnection, BIND_AUTO_CREATE);
         showSetup();
     }
 
@@ -85,6 +95,7 @@ public final class TerminalActivity extends Activity {
         TextView help = text("On this device, turn on Developer options → Wireless debugging → Pair device with pairing code. Pairing and shell connections are restricted to this device’s local addresses or 127.0.0.1.", 15, false);
         root.addView(help);
         addButton(root, "Open Developer options", this::openDeveloperOptions);
+        addButton(root, "Backends", this::showBackends);
 
         LinearLayout discoverRow = row();
         addButton(discoverRow, "Discover pairing", () -> discover(PAIR_SERVICE, true));
@@ -202,6 +213,7 @@ public final class TerminalActivity extends Activity {
         }
         io.execute(() -> {
             try {
+                getSharedPreferences("terminal", MODE_PRIVATE).edit().putInt("adb_port", port).apply();
                 adb.setHostAddress(host);
                 if (!adb.isConnected() && !adb.connect(host, port)) {
                     throw new IOException("ADB connection returned false");
@@ -244,7 +256,8 @@ public final class TerminalActivity extends Activity {
         root.setPadding(6, 4, 6, 4);
         setContentView(root);
         LinearLayout toolbar = row();
-        addButton(toolbar, "＋", () -> connectFromField());
+        addButton(toolbar, "＋", this::openDefaultBackend);
+        addButton(toolbar, "New tab with…", this::showNewBackendMenu);
         addButton(toolbar, "−", () -> changeFont(-1));
         addButton(toolbar, "+", () -> changeFont(1));
         addButton(toolbar, "Copy", () -> { if (output != null) output.copyTranscript(); });
@@ -272,6 +285,13 @@ public final class TerminalActivity extends Activity {
 
     private void changeFont(int delta) {
         fontSize = Math.max(8f, fontSize + delta);
+        getSharedPreferences("terminal", MODE_PRIVATE).edit().putFloat("font_size", fontSize).apply();
+        if (output != null) output.setFontSize((int) fontSize);
+    }
+
+    private void setDefaultFontSize() {
+        fontSize = 14f;
+        getSharedPreferences("terminal", MODE_PRIVATE).edit().putFloat("font_size", fontSize).apply();
         if (output != null) output.setFontSize((int) fontSize);
     }
 
@@ -315,18 +335,107 @@ public final class TerminalActivity extends Activity {
         }
     }
 
-    private ShellSession openShell(TerminalAdbManager manager) throws IOException, InterruptedException {
-        AdbStream stream;
-        boolean shellV2;
-        try {
-            stream = manager.openStream("shell,v2,TERM=xterm-256color,raw:");
-            shellV2 = true;
-        } catch (Exception e) {
-            Log.e(TAG, "ADB shell-v2 open failed; trying documented shell-v1 fallback", e);
-            stream = manager.openStream("shell:");
-            shellV2 = false;
+    private ShellSession openShell(TerminalAdbManager manager) throws Exception {
+        if (adbBackend == null) throw new IOException("ADB backend service is not bound");
+        Bundle info = adbBackend.info();
+        if (!"org.matonos.terminal.adb".equals(info.getString("id"))) throw new IOException("Unexpected default backend");
+        return new ShellSession(adbBackend);
+    }
+
+    private void showBackends() {
+        root = column(); root.setPadding(18, 14, 18, 8); setContentView(root);
+        root.addView(text("Terminal backends", 22, true));
+        root.addView(text("Preinstalled backends are enabled by default. Newly installed backends must be enabled here before use.", 15, false));
+        android.content.pm.PackageManager pm = getPackageManager();
+        android.content.Intent query = new Intent("org.matonos.terminal.BACKEND");
+        java.util.List<android.content.pm.ResolveInfo> found = pm.queryIntentServices(query, android.content.pm.PackageManager.ResolveInfoFlags.of(0));
+        for (android.content.pm.ResolveInfo service : found) {
+            String pkg = service.serviceInfo.packageName;
+            String cls = service.serviceInfo.name;
+            String component = pkg + "/" + cls;
+            boolean preinstalled = (service.serviceInfo.applicationInfo.flags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0;
+            android.content.SharedPreferences prefs = getSharedPreferences("terminal", MODE_PRIVATE);
+            boolean enabled = prefs.getBoolean("backend:" + component, preinstalled);
+            android.widget.CheckBox checkbox = new android.widget.CheckBox(this);
+            checkbox.setText(service.loadLabel(pm) + "  (" + pkg + ")"); checkbox.setTextColor(0xffeeeeee); checkbox.setChecked(enabled);
+            checkbox.setOnCheckedChangeListener((button, checked) -> prefs.edit().putBoolean("backend:" + component, checked).apply());
+            root.addView(checkbox);
         }
-        return new ShellSession(stream, shellV2);
+        java.util.ArrayList<String> defaultLabels = new java.util.ArrayList<>();
+        java.util.ArrayList<String> defaultComponents = new java.util.ArrayList<>();
+        android.content.SharedPreferences prefs = getSharedPreferences("terminal", MODE_PRIVATE);
+        for (android.content.pm.ResolveInfo service : found) {
+            String component = service.serviceInfo.packageName + "/" + service.serviceInfo.name;
+            boolean system = (service.serviceInfo.applicationInfo.flags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0;
+            if (!prefs.getBoolean("backend:" + component, system)) continue;
+            defaultLabels.add(String.valueOf(service.loadLabel(pm))); defaultComponents.add(component);
+        }
+        addButton(root, "Choose default backend", () -> new android.app.AlertDialog.Builder(this)
+                .setTitle("Default backend")
+                .setItems(defaultLabels.toArray(new String[0]), (dialog, which) -> {
+                    prefs.edit().putString("default_component", defaultComponents.get(which)).apply();
+                    Toast.makeText(this, "Default backend: " + defaultLabels.get(which), Toast.LENGTH_SHORT).show();
+                }).show());
+        addButton(root, "Back", this::showSetup);
+    }
+
+    private void showNewBackendMenu() {
+        android.content.pm.PackageManager pm = getPackageManager();
+        java.util.List<android.content.pm.ResolveInfo> services = pm.queryIntentServices(
+                new Intent("org.matonos.terminal.BACKEND"), android.content.pm.PackageManager.ResolveInfoFlags.of(0));
+        java.util.ArrayList<String> labels = new java.util.ArrayList<>();
+        java.util.ArrayList<android.content.pm.ResolveInfo> enabled = new java.util.ArrayList<>();
+        android.content.SharedPreferences prefs = getSharedPreferences("terminal", MODE_PRIVATE);
+        for (android.content.pm.ResolveInfo item : services) {
+            String key = item.serviceInfo.packageName + "/" + item.serviceInfo.name;
+            boolean system = (item.serviceInfo.applicationInfo.flags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0;
+            if (!prefs.getBoolean("backend:" + key, system)) continue;
+            enabled.add(item); labels.add(String.valueOf(item.loadLabel(pm)));
+        }
+        if (enabled.isEmpty()) { Toast.makeText(this, "No enabled terminal backends are installed.", Toast.LENGTH_LONG).show(); return; }
+        new android.app.AlertDialog.Builder(this).setTitle("New tab with…")
+                .setItems(labels.toArray(new String[0]), (dialog, which) -> {
+                    android.content.pm.ResolveInfo chosen = enabled.get(which);
+                    if (chosen.serviceInfo.name.equals(AdbBackendService.class.getName())) connectFromField();
+                    else openExternalBackend(new ComponentName(chosen.serviceInfo.packageName, chosen.serviceInfo.name));
+                }).show();
+    }
+
+    private void openDefaultBackend() {
+        String selected = getSharedPreferences("terminal", MODE_PRIVATE)
+                .getString("default_component", getPackageName() + "/" + AdbBackendService.class.getName());
+        ComponentName component = ComponentName.unflattenFromString(selected);
+        if (component == null || component.getClassName().equals(AdbBackendService.class.getName())) connectFromField();
+        else openExternalBackend(component);
+    }
+
+    private void openExternalBackend(ComponentName component) {
+        Intent intent = new Intent("org.matonos.terminal.BACKEND").setComponent(component);
+        ServiceConnection oneShot = new ServiceConnection() {
+            @Override public void onServiceConnected(ComponentName name, IBinder binder) {
+                unbindService(this);
+                io.execute(() -> {
+                    try {
+                        ITerminalBackend backend = ITerminalBackend.Stub.asInterface(binder);
+                        Bundle info = backend.info();
+                        if (!info.getBoolean("available", false)) {
+                            runOnUiThread(() -> Toast.makeText(TerminalActivity.this, info.getString("reason", "Backend unavailable"), Toast.LENGTH_LONG).show());
+                            return;
+                        }
+                        ShellSession session = new ShellSession(backend);
+                        runOnUiThread(() -> { sessions.add(session); showTerminal(sessions.size() - 1); });
+                    } catch (Exception error) {
+                        Log.e(TAG, "Opening plugin backend failed component=" + name, error);
+                        runOnUiThread(() -> Toast.makeText(TerminalActivity.this, "Backend failed: " + error.getMessage(), Toast.LENGTH_LONG).show());
+                    }
+                });
+            }
+            @Override public void onServiceDisconnected(ComponentName name) { Log.e(TAG, "Plugin backend disconnected component=" + name); }
+        };
+        if (!bindService(intent, oneShot, BIND_AUTO_CREATE)) {
+            Log.e(TAG, "Binding plugin backend failed component=" + component);
+            Toast.makeText(this, "Could not start the selected backend.", Toast.LENGTH_LONG).show();
+        }
     }
 
     private LinearLayout column() {
@@ -367,6 +476,33 @@ public final class TerminalActivity extends Activity {
     private int dp(int value) { return (int) (value * getResources().getDisplayMetrics().density + 0.5f); }
 
     @Override public boolean dispatchKeyEvent(KeyEvent event) {
+        if (event.getAction() == KeyEvent.ACTION_DOWN && event.isMetaPressed()) {
+            switch (event.getKeyCode()) {
+                case KeyEvent.KEYCODE_C:
+                    if (output != null) output.copySelection();
+                    return true;
+                case KeyEvent.KEYCODE_V:
+                    if (output != null) output.pasteClipboard();
+                    return true;
+                case KeyEvent.KEYCODE_A:
+                    if (output != null) output.selectAll();
+                    return true;
+                case KeyEvent.KEYCODE_T:
+                    showNewBackendMenu();
+                    return true;
+                case KeyEvent.KEYCODE_W:
+                    closeSelectedSession();
+                    return true;
+                case KeyEvent.KEYCODE_PLUS:
+                case KeyEvent.KEYCODE_EQUALS:
+                    changeFont(1); return true;
+                case KeyEvent.KEYCODE_MINUS:
+                    changeFont(-1); return true;
+                case KeyEvent.KEYCODE_0:
+                    setDefaultFontSize(); return true;
+                default: break;
+            }
+        }
         if (event.getAction() == KeyEvent.ACTION_DOWN && event.isCtrlPressed()) {
             if (event.getKeyCode() == KeyEvent.KEYCODE_EQUALS || event.getKeyCode() == KeyEvent.KEYCODE_PLUS) { changeFont(1); return true; }
             if (event.getKeyCode() == KeyEvent.KEYCODE_MINUS) { changeFont(-1); return true; }
@@ -379,156 +515,46 @@ public final class TerminalActivity extends Activity {
         return super.dispatchKeyEvent(event);
     }
 
+    private void closeSelectedSession() {
+        if (selectedSession < 0 || selectedSession >= sessions.size()) return;
+        sessions.remove(selectedSession).close();
+        if (sessions.isEmpty()) { selectedSession = -1; showSetup(); }
+        else showTerminal(Math.min(selectedSession, sessions.size() - 1));
+    }
+
     @Override protected void onDestroy() {
         for (ShellSession session : sessions) session.close();
         try { if (adb != null) adb.close(); }
         catch (IOException e) { Log.e(TAG, "Closing ADB connection failed", e); }
+        try { unbindService(backendConnection); }
+        catch (Exception e) { Log.e(TAG, "Unbinding ADB backend service failed", e); }
         io.shutdownNow();
         super.onDestroy();
     }
 
     private final class ShellSession {
-        final AdbStream stream;
-        final InputStream input;
-        final OutputStream outputStream;
-        final boolean shellV2;
+        final ITerminalSession backendSession;
         final RemoteTerminalEngine engine;
         RemoteTerminalView view;
-        private final Object writeLock = new Object();
-
-        ShellSession(AdbStream stream, boolean shellV2) {
-            this.stream = stream;
-            this.shellV2 = shellV2;
-            input = stream.openInputStream();
-            outputStream = stream.openOutputStream();
+        ShellSession(ITerminalBackend backend) throws Exception {
+            final RemoteTerminalEngine[] engineRef = new RemoteTerminalEngine[1];
+            backendSession = backend.open(80, 24, new ITerminalClient.Stub() {
+                @Override public void output(byte[] bytes) {
+                    runOnUiThread(() -> { RemoteTerminalEngine current = engineRef[0]; if (current != null) { current.append(bytes, bytes.length); if (view != null) view.redraw(); } });
+                }
+                @Override public void exited(int code) { runOnUiThread(() -> setStatus("Shell exited with status " + code + ".")); }
+            });
             engine = new RemoteTerminalEngine(new RemoteTerminalEngine.Input() {
-                @Override public void write(byte[] bytes) { sendBytes(bytes); }
-                @Override public void resize(int columns, int rows) { sendWindowSize(columns, rows); }
-                @Override public void bell() { runOnUiThread(() -> android.widget.Toast.makeText(TerminalActivity.this, "Terminal bell", Toast.LENGTH_SHORT).show()); }
-                @Override public void copy(String text) {
-                    runOnUiThread(() -> ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("terminal", text)));
-                }
-                @Override public void paste() {
-                    runOnUiThread(() -> {
-                        ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-                        if (clipboard.hasPrimaryClip()) {
-                            CharSequence text = clipboard.getPrimaryClip().getItemAt(0).coerceToText(TerminalActivity.this);
-                            if (text != null) engine.emulator().paste(text.toString());
-                        }
-                    });
-                }
+                @Override public void write(byte[] bytes) { io.execute(() -> { try { backendSession.write(bytes); } catch (Exception e) { Log.e(TAG, "Backend write failed session=" + sessions.indexOf(ShellSession.this), e); } }); }
+                @Override public void resize(int columns, int rows) { io.execute(() -> { try { backendSession.resize(columns, rows); } catch (Exception e) { Log.e(TAG, "Backend resize failed cols=" + columns + " rows=" + rows, e); } }); }
+                @Override public void bell() { runOnUiThread(() -> Toast.makeText(TerminalActivity.this, "Terminal bell", Toast.LENGTH_SHORT).show()); }
+                @Override public void copy(String text) { runOnUiThread(() -> ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("terminal", text))); }
+                @Override public void paste() { runOnUiThread(() -> { ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE); if (clipboard.hasPrimaryClip()) { CharSequence text = clipboard.getPrimaryClip().getItemAt(0).coerceToText(TerminalActivity.this); if (text != null) engineRef[0].emulator().paste(text.toString()); } }); }
             });
+            engineRef[0] = engine;
         }
-
-        void startReader() {
-            io.execute(() -> {
-                byte[] buffer = new byte[4096];
-                try {
-                    if (shellV2) readShellV2(buffer);
-                    else readShellV1(buffer);
-                    Log.i(TAG, "ADB shell ended normally session=" + sessions.indexOf(this));
-                    runOnUiThread(() -> setStatus("Shell ended. Connect again to open another session."));
-                } catch (Exception e) {
-                    if (e instanceof IOException && "Stream closed.".equals(e.getMessage())) {
-                        Log.i(TAG, "ADB shell peer closed session=" + sessions.indexOf(this));
-                        runOnUiThread(() -> setStatus("Shell ended. Connect again to open another session."));
-                    } else {
-                        Log.e(TAG, "ADB shell reader failed session=" + sessions.indexOf(this), e);
-                        runOnUiThread(() -> setStatus("Shell disconnected: " + e.getClass().getSimpleName()));
-                    }
-                }
-            });
-        }
-
-        private void readShellV1(byte[] buffer) throws IOException {
-            int count;
-            while ((count = input.read(buffer)) >= 0) {
-                byte[] received = java.util.Arrays.copyOf(buffer, count);
-                runOnUiThread(() -> {
-                    engine.append(received, received.length);
-                    if (view != null && selectedSession >= 0 && sessions.get(selectedSession) == this) view.redraw();
-                });
-            }
-        }
-
-        private void readShellV2(byte[] buffer) throws IOException {
-            byte[] header = new byte[5];
-            while (readFully(input, header, 0, header.length)) {
-                int id = header[0] & 0xff;
-                int length = (header[1] & 0xff) | ((header[2] & 0xff) << 8)
-                        | ((header[3] & 0xff) << 16) | ((header[4] & 0xff) << 24);
-                if (length < 0) throw new IOException("Invalid shell-v2 packet length " + length);
-                byte[] payload = new byte[length];
-                if (!readFully(input, payload, 0, length)) throw new IOException("Truncated shell-v2 payload");
-                if (id == 1 || id == 2) {
-                    runOnUiThread(() -> {
-                        engine.append(payload, payload.length);
-                        if (view != null && selectedSession >= 0 && sessions.get(selectedSession) == this) view.redraw();
-                    });
-                } else if (id == 3) {
-                    int exit = payload.length > 0 ? payload[0] & 0xff : -1;
-                    runOnUiThread(() -> setStatus("Shell exited with status " + exit + "."));
-                    return;
-                }
-            }
-        }
-
-        private boolean readFully(InputStream in, byte[] bytes, int offset, int length) throws IOException {
-            int done = 0;
-            while (done < length) {
-                int count = in.read(bytes, offset + done, length - done);
-                if (count < 0) return false;
-                done += count;
-            }
-            return true;
-        }
-
-        private void sendBytes(byte[] bytes) {
-            io.execute(() -> {
-                try { synchronized (writeLock) {
-                    if (shellV2) {
-                        outputStream.write(0);
-                        writeLength(bytes.length);
-                    }
-                    outputStream.write(bytes);
-                    outputStream.flush();
-                }
-                } catch (Exception e) {
-                    Log.e(TAG, "ADB shell write failed session=" + sessions.indexOf(this), e);
-                    runOnUiThread(() -> setStatus("Could not send input to shell: " + e.getClass().getSimpleName()));
-                }
-            });
-        }
-
-        private void sendWindowSize(int columns, int rows) {
-            if (!shellV2) return;
-            io.execute(() -> {
-                try { synchronized (writeLock) {
-                    outputStream.write(5);
-                    writeLength(16);
-                    writeInt(rows);
-                    writeInt(columns);
-                    writeInt(0);
-                    writeInt(0);
-                    outputStream.flush();
-                }
-                } catch (Exception e) {
-                    Log.e(TAG, "ADB shell window-size update failed columns=" + columns + " rows=" + rows, e);
-                }
-            });
-        }
-
-        private void writeLength(int length) throws IOException {
-            outputStream.write(length & 0xff);
-            outputStream.write((length >>> 8) & 0xff);
-            outputStream.write((length >>> 16) & 0xff);
-            outputStream.write((length >>> 24) & 0xff);
-        }
-        private void writeInt(int value) throws IOException { writeLength(value); }
-
-        void close() {
-            try { stream.close(); }
-            catch (IOException e) { Log.e(TAG, "Closing ADB shell stream failed session=" + sessions.indexOf(this), e); }
-        }
+        void receive(byte[] bytes) { engine.append(bytes, bytes.length); }
+        void startReader() { }
+        void close() { try { backendSession.close(); } catch (Exception e) { Log.e(TAG, "Closing backend terminal session failed session=" + sessions.indexOf(this), e); } }
     }
 }
