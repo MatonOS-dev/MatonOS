@@ -164,7 +164,7 @@ while IFS=$'\t' read -r key_id project_rel task apk_name; do
     fi
     # expo prebuild --clean regenerates android/ (dropping its build outputs);
     # only when the native config can have changed.
-    prebuild_hash=$( (cd "$project" && find app.json plugins package-lock.json -type f -print0 | sort -z | xargs -0 sha256sum) | sha256sum | cut -d' ' -f1)
+    prebuild_hash=$( (cd "$project" && inputs=(app.json package-lock.json); [[ -d plugins ]] && inputs+=(plugins); find "${inputs[@]}" -type f -print0 | sort -z | xargs -0 sha256sum) | sha256sum | cut -d' ' -f1)
     prebuild=1
     [[ -x $project/android/gradlew && -f $project/android/.maton-prebuild &&
        $(<"$project/android/.maton-prebuild") == "$prebuild_hash" ]] && prebuild=0
