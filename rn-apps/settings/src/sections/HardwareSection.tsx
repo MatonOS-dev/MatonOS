@@ -136,16 +136,16 @@ export function HardwareSection() {
     : hardware.battery.present
       ? `${hardware.battery.level}%${hardware.battery.charging ? " · charging" : ""}`
       : copy.notDetected;
+  // Every pick also retries the chosen network speaker: one that isn't accepting audio is only
+  // contacted again when picked here (or when it re-announces). Harmless for local outputs.
   const chooseOutput = (id: string) => {
     setDefaultOutput(id);
-    Hardware.setDefaultAudioOutput(id).catch((error) => console.error(`default audio output save failed id=${id}`, error));
-  };
-  // A speaker that isn't accepting audio is only contacted again when picked here (or when it re-announces).
-  const chooseSpeaker = (id: string) => {
-    chooseOutput(id);
-    MatonOS.call("hardware", "network_speaker_retry").then((result) => {
-      if (!result.available) console.error(`network speaker retry unavailable: ${result.reason}`);
-    }).catch((error) => console.error(`network speaker retry failed id=${id}`, error));
+    Hardware.setDefaultAudioOutput(id)
+      .then(() => MatonOS.call("hardware", "network_speaker_retry"))
+      .then((result) => {
+        if (!result.available) console.error(`network speaker retry unavailable: ${result.reason}`);
+      })
+      .catch((error) => console.error(`audio output pick failed id=${id}`, error));
   };
   const audioDeviceRows = audioDevices.map((device) => (
     <Row key={device.id} modifiers={[fillMaxWidth()]} verticalAlignment="center">
@@ -171,7 +171,7 @@ export function HardwareSection() {
       <Row key={speaker.id} modifiers={[fillMaxWidth()]} verticalAlignment="center">
         <RadioButton
           selected={speaker.id === defaultOutput}
-          onClick={() => chooseSpeaker(speaker.id)}
+          onClick={() => chooseOutput(speaker.id)}
           colors={{ selectedColor: colors.primary, unselectedColor: colors.outline }}
         />
         <Column modifiers={[weight(1)]} verticalArrangement={{ spacedBy: 6 }}>
