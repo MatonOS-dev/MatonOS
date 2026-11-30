@@ -44,6 +44,17 @@ class HardwareModule : Module() {
       SystemComponents.write(requireNotNull(appContext.reactContext), kind, flattened)
     }
 
+    // Preferred media output; SystemBridgeService routes to it while connected.
+    AsyncFunction("getDefaultAudioOutput") {
+      Settings.Secure.getString(requireNotNull(appContext.reactContext).contentResolver, AUDIO_OUTPUT_SETTING) ?: ""
+    }
+    AsyncFunction("setDefaultAudioOutput") { address: String ->
+      if (!Settings.Secure.putString(requireNotNull(appContext.reactContext).contentResolver, AUDIO_OUTPUT_SETTING, address)) {
+        Log.e("MatonHardware", "default audio output write returned false address=$address")
+        throw IllegalStateException("Could not save default audio output")
+      }
+    }
+
     OnStartObserving {
       val context = requireNotNull(appContext.reactContext)
       val r = object : BroadcastReceiver() {
@@ -164,3 +175,5 @@ class HardwareModule : Module() {
   }
 
 }
+
+private const val AUDIO_OUTPUT_SETTING = "matonos_audio_output"

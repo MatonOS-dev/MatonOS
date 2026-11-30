@@ -7,6 +7,7 @@ import android.media.AudioSystem;
 import android.media.AudioAttributes;
 import android.media.audiopolicy.AudioProductStrategy;
 import android.content.Context;
+import android.database.ContentObserver;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -76,6 +77,7 @@ public final class SystemBridgeService extends Service {
             new LinkedHashMap<>();
     private final LinkedHashMap<String, AudioDeviceAttributes> connectedAudioInputs =
             new LinkedHashMap<>();
+    private static final String AUDIO_OUTPUT_SETTING = "matonos_audio_output";
     private final Handler audioChannelHandler = new Handler(Looper.getMainLooper());
     private final AtomicBoolean audioRebindActive = new AtomicBoolean();
     private final Runnable audioChannelRebinder = new Runnable() {
@@ -413,8 +415,13 @@ public final class SystemBridgeService extends Service {
             Log.e(TAG, "Cannot find AudioPolicy media strategy for PipeWire routing");
             return;
         }
+        // The user's chosen output wins while connected; otherwise the newest one.
+        String chosen = Settings.Secure.getString(getContentResolver(), AUDIO_OUTPUT_SETTING);
         AudioDeviceAttributes selected = null;
         for (AudioDeviceAttributes output : connectedAudioOutputs.values()) selected = output;
+        for (AudioDeviceAttributes output : connectedAudioOutputs.values()) {
+            if (output.getAddress().equals(chosen)) selected = output;
+        }
         try {
             if (selected == null) {
                 audioManager.removePreferredDeviceForStrategy(mediaStrategy);
@@ -457,6 +464,13 @@ public final class SystemBridgeService extends Service {
         displayChannel = new DisplayChannel(this);
         trustChannel = new TrustChannel(this);
         startAudioDeviceForwarding();
+        getContentResolver().registerContentObserver(
+                Settings.Secure.getUriFor(AUDIO_OUTPUT_SETTING), false,
+                new ContentObserver(audioChannelHandler) {
+                    @Override public void onChange(boolean selfChange) {
+                        updatePreferredMediaOutput();
+                    }
+                });
         audioChannelHandler.postDelayed(audioChannelRebinder, 3000);
         wifiCardSwitcher = new WifiCardSwitcher(this, this::channelFor);
         wifiCardSwitcher.start();

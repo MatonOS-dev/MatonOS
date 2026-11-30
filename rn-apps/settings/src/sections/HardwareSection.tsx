@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { useFocusEffect, useRouter } from "expo-router";
-import { Column, Slider, Text, useMaterialColors } from "@expo/ui/jetpack-compose";
-import { fillMaxWidth } from "@expo/ui/jetpack-compose/modifiers";
+import { Column, RadioButton, Row, Slider, Text, useMaterialColors } from "@expo/ui/jetpack-compose";
+import { fillMaxWidth, weight } from "@expo/ui/jetpack-compose/modifiers";
 import { Hardware, type HardwareState } from "../hardware/Hardware";
 import { MatonOS } from "../bridge/MatonOS";
 import {
@@ -31,6 +31,7 @@ type RadioDevice = {
 export function HardwareSection() {
   const colors = useMaterialColors();
   const [hardware, setHardware] = useState<HardwareState | null>(null);
+  const [defaultOutput, setDefaultOutput] = useState("");
   const [audioDevices, setAudioDevices] = useState<Array<{ id: string; name: string; multiplier: number }>>([]);
   const [wifiDevices, setWifiDevices] = useState<RadioDevice[] | null>(null);
   const [bluetoothDevices, setBluetoothDevices] = useState<RadioDevice[] | null>(null);
@@ -40,6 +41,11 @@ export function HardwareSection() {
       setHardware(await Hardware.getState());
     } catch {
       setHardware(null);
+    }
+    try {
+      setDefaultOutput(await Hardware.getDefaultAudioOutput());
+    } catch (error) {
+      console.error("default audio output read failed", error);
     }
     try {
       const result = await MatonOS.call("audio", "get_devices");
@@ -121,17 +127,28 @@ export function HardwareSection() {
     : hardware.battery.present
       ? `${hardware.battery.level}%${hardware.battery.charging ? " · charging" : ""}`
       : copy.notDetected;
+  const chooseOutput = (id: string) => {
+    setDefaultOutput(id);
+    Hardware.setDefaultAudioOutput(id).catch((error) => console.error(`default audio output save failed id=${id}`, error));
+  };
   const audioDeviceRows = audioDevices.map((device) => (
-    <Column key={device.id} modifiers={[fillMaxWidth()]} verticalArrangement={{ spacedBy: 6 }}>
-      <SliderLabel text={`${device.name}: ${device.multiplier.toFixed(2)}×`} />
-      <Slider
-        value={Math.round(device.multiplier * 100)}
-        min={50}
-        max={150}
-        steps={99}
-        onValueChange={(value) => updateDeviceBoost(device.id, value / 100)}
+    <Row key={device.id} modifiers={[fillMaxWidth()]} verticalAlignment="center">
+      <RadioButton
+        selected={device.id === defaultOutput}
+        onClick={() => chooseOutput(device.id)}
+        colors={{ selectedColor: colors.primary, unselectedColor: colors.outline }}
       />
-    </Column>
+      <Column modifiers={[weight(1)]} verticalArrangement={{ spacedBy: 6 }}>
+        <SliderLabel text={`${device.name}: ${device.multiplier.toFixed(2)}×`} />
+        <Slider
+          value={Math.round(device.multiplier * 100)}
+          min={50}
+          max={150}
+          steps={99}
+          onValueChange={(value) => updateDeviceBoost(device.id, value / 100)}
+        />
+      </Column>
+    </Row>
   ));
   if (audioDeviceRows.length === 0) {
     audioDeviceRows.push(
