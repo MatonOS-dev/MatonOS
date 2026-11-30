@@ -809,3 +809,15 @@ happened on live133. Instead, on live136 I reloaded hwsim by hand with
   via localhost:5560, `setprop service.adb.listen_addrs tcp:5555,vsock:5555; stop adbd; start adbd`,
   `adb connect vsock:3:5555`, then `ip link set eth0 down` → eth1 holds 192.168.0.9. Use adb -s vsock:3:5555 after.
 - 22:25 UTC+2 (20:25 VM): user picked MacBook Air in Settings → raop sink loaded, probe streamed 5 s, HAL setUsable=1 + published. Connect-on-select works on 193b.
+
+## 20:40 — camera crash + AirPlay root causes (live193 / 193b)
+- Camera2 died ~2 s into preview: HWUI abort "Invalid GrBackendTexture 960x720". Stock external HAL
+  overrode IMPLEMENTATION_DEFINED → YCbCr_420 (NV12); the VM GPU path can't sample it. Fix 1dc613cf:
+  GPU-texture streams (no VIDEO_ENCODER usage) → RGBA_8888 via libyuv I420ToABGR.
+- Camera roles DO apply (Settings set back at 20:28:33 → HAL re-announce → dumpsys [BACK]).
+- AirPlay: PipeWire (uid audio 1005) TCP SYNs to Mac :7000 dropped by Android 17 local-network BPF map
+  (192.168.0.0/24 false; root exempt). Fix: system_ext sysconfig assigns INTERNET+ACCESS_LOCAL_NETWORK
+  to uid audio (audio 5906ec0, dt 063b828d). Verified live via bind mount + framework restart.
+- After that the Mac drops each RAOP session in ~100 ms (sink module destroyed); PipeWire stderr is
+  /dev/null, so RTSP is being captured on host macvtap0. Next: read capture, fix RAOP handshake.
+- Image is AVB locked/verity enforcing → no in-place patch; build-194 (dt 063b828d) carries both fixes.
