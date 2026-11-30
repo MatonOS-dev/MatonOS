@@ -420,7 +420,9 @@ export function SectionHeader({
 }
 
 function openSection(router: ReturnType<typeof useRouter>, section: Section) {
-  router.push(`/${section}`);
+  // Tabs are top level: clear sub-page history instead of stacking tabs.
+  if (router.canDismiss()) router.dismissAll();
+  router.replace(`/${section}`);
 }
 
 function NavItem({
@@ -537,12 +539,11 @@ export function BackButton() {
   const colors = useMaterialColors();
   const router = useRouter();
   const icon = useSymbolSource("arrow_back", infoIcon);
+  usePathname(); // re-render on navigation so canGoBack stays current
+  if (!router.canGoBack()) return null;
   return (
     <TextButton
-      onClick={() => {
-        if (router.canGoBack()) router.back();
-        else void MatonOS.finishActivity();
-      }}
+      onClick={() => router.back()}
       colors={{ contentColor: colors.primary }}
     >
       <Row
