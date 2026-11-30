@@ -186,6 +186,17 @@ export function AudioSection() {
         <SettingsCard title={copy.remoteSpeakers}>
           {remoteSpeakerRows}
         </SettingsCard>
+        <SettingsCard title={copy.airPlay}>
+          <ActionButton
+            label={copy.receiveAirPlayAudio}
+            variant="text"
+            onClick={() => {
+              MatonOS.openAirPlayReceiver().catch((error) =>
+                console.error("could not open AirPlay receiver settings", error),
+              );
+            }}
+          />
+        </SettingsCard>
       </Column>
     </>
   );

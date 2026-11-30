@@ -187,6 +187,9 @@ if [[ $DO_AOSP == 1 ]]; then
   info "MatonOS PipeWire runtime and headers"
   "$TOOLS/build-pipewire.sh"
 
+  info "MatonOS AirPlay receiver native libraries"
+  "$TOOLS/build-airplay-native.sh"
+
   info "MatonOS Gradle apps"
   "$TOOLS/build-apps.sh"
 

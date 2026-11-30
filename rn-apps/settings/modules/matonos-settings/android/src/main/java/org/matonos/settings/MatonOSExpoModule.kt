@@ -192,6 +192,16 @@ class MatonOSExpoModule : Module() {
       context.startActivity(intent)
       true
     }
+    AsyncFunction("openAirPlayReceiver") {
+      val context = requireNotNull(appContext.reactContext)
+      val intent = Intent().setClassName("org.matonos.airplay", "org.matonos.airplay.ReceiverActivity")
+      intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      if (context.packageManager.resolveActivity(intent, 0) == null) {
+        throw IllegalStateException("MatonOS AirPlay receiver is not installed")
+      }
+      context.startActivity(intent)
+      true
+    }
     AsyncFunction("reboot") {
       val context = requireNotNull(appContext.reactContext)
       context.getSystemService(android.os.PowerManager::class.java).reboot(null)

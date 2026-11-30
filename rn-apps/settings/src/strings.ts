@@ -136,6 +136,8 @@ const en = {
   microphones: "Microphones",
   noMicrophones: "No microphones are connected.",
   remoteSpeakers: "Remote speakers",
+  airPlay: "AirPlay",
+  receiveAirPlayAudio: "Receive AirPlay audio",
   noRemoteSpeakers: "No speakers found on the network.",
   speakerSetUp: "Tap to set up",
   speakerReconnect: "Not connected · tap to retry",

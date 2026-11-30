@@ -46,6 +46,7 @@ type MatonOSClientModule = NativeEvents<EventMap> & {
   accountRemoveLocal(username: string): Promise<boolean>;
   accountCancel(): Promise<boolean>;
   openTrustedApps(): Promise<boolean>;
+  openAirPlayReceiver(): Promise<boolean>;
   finishActivity(): Promise<boolean>;
   reboot(): Promise<boolean>;
   subscribe(
@@ -84,6 +85,7 @@ export const MatonOS = {
   accountRemoveLocal: (username: string) => Native.accountRemoveLocal(username),
   accountCancel: () => Native.accountCancel(),
   openTrustedApps: () => Native.openTrustedApps(),
+  openAirPlayReceiver: () => Native.openAirPlayReceiver(),
   finishActivity: () => Native.finishActivity(),
   reboot: () => Native.reboot(),
   subscribe: (

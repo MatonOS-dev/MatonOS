@@ -30,6 +30,7 @@ PRODUCT_COPY_FILES += \
 
 # fdroid-source: system source plugins start enabled in the Software Center.
 PRODUCT_PACKAGES += MatonFdroidSource
+PRODUCT_PACKAGES += MatonAirPlay
 PRODUCT_PACKAGES += MatonMusic
 PRODUCT_PACKAGES += MatonContacts
 PRODUCT_PACKAGES += MatonNotes
