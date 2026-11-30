@@ -70,11 +70,7 @@ public final class RemoteTerminalView extends View {
         if (session != null) renderer.render(session.emulator(), canvas, topRow, -1, -1, -1, -1);
     }
 
-    public void received(byte[] bytes) {
-        if (session == null) return;
-        session.append(bytes, bytes.length);
-        postInvalidateOnAnimation();
-    }
+    public void redraw() { postInvalidateOnAnimation(); }
 
     public void copyTranscript() {
         if (session == null) return;

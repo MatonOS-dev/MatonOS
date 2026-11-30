@@ -239,6 +239,7 @@ public final class TerminalActivity extends Activity {
 
     private void showTerminal(int index) {
         selectedSession = index;
+        for (ShellSession session : sessions) session.view = null;
         root = column();
         root.setPadding(6, 4, 6, 4);
         setContentView(root);
@@ -407,7 +408,15 @@ public final class TerminalActivity extends Activity {
                 @Override public void copy(String text) {
                     runOnUiThread(() -> ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("terminal", text)));
                 }
-                @Override public void paste() { runOnUiThread(() -> { if (output != null) output.pasteClipboard(); }); }
+                @Override public void paste() {
+                    runOnUiThread(() -> {
+                        ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                        if (clipboard.hasPrimaryClip()) {
+                            CharSequence text = clipboard.getPrimaryClip().getItemAt(0).coerceToText(TerminalActivity.this);
+                            if (text != null) engine.emulator().paste(text.toString());
+                        }
+                    });
+                }
             });
         }
 
@@ -429,7 +438,10 @@ public final class TerminalActivity extends Activity {
             int count;
             while ((count = input.read(buffer)) >= 0) {
                 byte[] received = java.util.Arrays.copyOf(buffer, count);
-                runOnUiThread(() -> { if (view != null) view.received(received); });
+                runOnUiThread(() -> {
+                    engine.append(received, received.length);
+                    if (view != null && selectedSession >= 0 && sessions.get(selectedSession) == this) view.redraw();
+                });
             }
         }
 
@@ -443,7 +455,10 @@ public final class TerminalActivity extends Activity {
                 byte[] payload = new byte[length];
                 if (!readFully(input, payload, 0, length)) throw new IOException("Truncated shell-v2 payload");
                 if (id == 1 || id == 2) {
-                    runOnUiThread(() -> { if (view != null) view.received(payload); });
+                    runOnUiThread(() -> {
+                        engine.append(payload, payload.length);
+                        if (view != null && selectedSession >= 0 && sessions.get(selectedSession) == this) view.redraw();
+                    });
                 } else if (id == 3) {
                     int exit = payload.length > 0 ? payload[0] & 0xff : -1;
                     throw new IOException("Remote shell exited status=" + exit);
