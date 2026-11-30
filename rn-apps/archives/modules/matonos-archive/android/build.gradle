@@ -1,0 +1,21 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'org.matonos.archives'
+version = '1.0.0'
+
+android {
+  namespace 'org.matonos.archives.module'
+  defaultConfig { minSdk 32; versionCode 1; versionName '1.0.0' }
+}
+
+dependencies {
+  implementation 'com.facebook.react:react-android'
+  implementation('org.apache.commons:commons-compress:1.28.0') {
+    exclude group: 'com.github.luben', module: 'zstd-jni'
+  }
+  implementation 'org.tukaani:xz:1.12'
+  implementation 'androidx.documentfile:documentfile:1.0.1'
+}

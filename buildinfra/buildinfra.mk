@@ -2,6 +2,7 @@
 # assembled from NDK outputs into the ODM partition by tools/build-bundle.sh.
 PRODUCT_PACKAGES += MatonOSSettings
 PRODUCT_PACKAGES += MatonCaption
+PRODUCT_PACKAGES += MatonArchives
 PRODUCT_PACKAGES += MatonOSSoftware
 # Linux subsystem: the image carries only its bootstrap (versionCode 1), which
 # installs the embedded real APK over itself on first boot; later versions come

@@ -90,6 +90,17 @@ android_app_import {
     preprocessed: true,
 }
 
+android_app_import {
+    name: "MatonArchives",
+    optional_uses_libs: [
+        "androidx.window.extensions",
+        "androidx.window.sidecar",
+    ],
+    apk: "apps-built/Archives.apk",
+    product_specific: true,
+    preprocessed: true,
+}
+
 // AirPlay receiver (unprivileged app with its own signing key).
 android_app_import {
     name: "MatonAirPlay",
