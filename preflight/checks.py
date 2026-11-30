@@ -259,6 +259,11 @@ APPROVED_PATCHES = {
     # (AVX) while C/C++ uses -march=corei7; makes Rust match (x86-64-v2 baseline).
     "build/soong/0001-rust-build-the-sandybridge-variant-for-corei7-x86-64.patch",
     "build/soong/0002-rust-build-the-x86-sandybridge-variant-for-corei7.patch",
+    # 2026-12-01: covered by the 2026-11-25 pre-approval (AOSP patch only if it is
+    # the sole way): webrtc_defaults put -mavx2 -mfma on every x86 TU, so plain
+    # functions SIGILL on x86-64-v2; Soong cannot drop a defaults flag from the
+    # device tree. AVX2 flags move to the three *_avx2 kernel targets.
+    "external/webrtc/0001-x86-avx2-flags-only-on-avx2-kernels.patch",
 }
 
 
