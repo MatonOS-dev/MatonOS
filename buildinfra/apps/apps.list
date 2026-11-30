@@ -1,6 +1,7 @@
 # key-id<TAB>project-path-from-device-tree<TAB>gradle-task<TAB>staged-apk-name
 matonos-settings	rn-apps/settings	expo	Settings.apk
 matonos-screenshot	rn-apps/screenshot	expo	Screenshot.apk
+matonos-calculator	rn-apps/calculator	expo	Calculator.apk
 matonos-caption	caption	:app:assembleRelease	MatonCaption.apk
 matonos-software	rn-apps/flathub	expo	Software.apk
 matonos-audio-tone-test	audio/testapp	:app:assembleRelease	AudioToneTest.apk
@@ -8,8 +9,10 @@ matonos-airplay	audio/airplay-receiver	:app:assembleRelease	MatonAirPlay.apk
 matonos-pointer-test	input/testapp	:app:assembleRelease	PointerTest.apk
 # store source plugins (preinstalled, enabled by default)
 matonos-fdroid-source	store-sources/fdroid	assembleRelease	FdroidSource.apk
-matonos-music	rn-apps/music	expo	Music.apk
-matonos-contacts	rn-apps/contacts	expo	Contacts.apk
-matonos-archives	rn-apps/archives	expo	Archives.apk
-matonos-notes	rn-apps/notes	expo	Notes.apk
 matonos-terminal	apps-src/terminal	:app:assembleRelease	Terminal.apk
+matonos-music	rn-apps/music	expo	Music.apk
+matonos-calendar	rn-apps/calendar	expo	Calendar.apk
+matonos-contacts	rn-apps/contacts	expo	Contacts.apk
+matonos-notes	rn-apps/notes	expo	Notes.apk
+matonos-archives	rn-apps/archives	expo	Archives.apk
+matonos-clock	rn-apps/clock	expo	Clock.apk

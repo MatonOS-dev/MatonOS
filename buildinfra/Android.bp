@@ -82,10 +82,78 @@ android_app_import {
     preprocessed: true,
 }
 
+android_app_import {
+    name: "MatonCalendar",
+    optional_uses_libs: [
+        "androidx.window.extensions",
+        "androidx.window.sidecar",
+    ],
+    apk: "apps-built/Calendar.apk",
+    product_specific: true,
+    preprocessed: true,
+}
+
+android_app_import {
+    name: "MatonNotes",
+    optional_uses_libs: [
+        "androidx.window.extensions",
+        "androidx.window.sidecar",
+    ],
+    apk: "apps-built/Notes.apk",
+    product_specific: true,
+    preprocessed: true,
+}
+
+android_app_import {
+    name: "MatonCalculator",
+    optional_uses_libs: [
+        "androidx.window.extensions",
+        "androidx.window.sidecar",
+    ],
+    apk: "apps-built/Calculator.apk",
+    product_specific: true,
+    preprocessed: true,
+}
+
+android_app_import {
+    name: "MatonScreenshot",
+    optional_uses_libs: [
+        "androidx.window.extensions",
+        "androidx.window.sidecar",
+    ],
+    apk: "apps-built/Screenshot.apk",
+    product_specific: true,
+    privileged: true,
+    preprocessed: true,
+    required: ["privapp-permissions-org.matonos.screenshot"],
+}
+
 // Store source plugin (buildinfra/apps/apps.list); unprivileged, own key.
 android_app_import {
     name: "MatonFdroidSource",
     apk: "apps-built/FdroidSource.apk",
+    product_specific: true,
+    preprocessed: true,
+}
+
+android_app_import {
+    name: "MatonTerminal",
+    optional_uses_libs: [
+        "androidx.window.extensions",
+        "androidx.window.sidecar",
+    ],
+    apk: "apps-built/Terminal.apk",
+    product_specific: true,
+    preprocessed: true,
+}
+
+android_app_import {
+    name: "MatonClock",
+    optional_uses_libs: [
+        "androidx.window.extensions",
+        "androidx.window.sidecar",
+    ],
+    apk: "apps-built/Clock.apk",
     product_specific: true,
     preprocessed: true,
 }
@@ -107,19 +175,6 @@ android_app_import {
     apk: "apps-built/MatonAirPlay.apk",
     product_specific: true,
     preprocessed: true,
-}
-
-android_app_import {
-    name: "MatonScreenshot",
-    optional_uses_libs: [
-        "androidx.window.extensions",
-        "androidx.window.sidecar",
-    ],
-    apk: "apps-built/Screenshot.apk",
-    product_specific: true,
-    privileged: true,
-    preprocessed: true,
-    required: ["privapp-permissions-org.matonos.screenshot"],
 }
 
 android_app_import {
@@ -186,25 +241,3 @@ prebuilt_etc {
 // The session broker is a JNI library loaded inside each app's own process
 // (lib/x86_64/libmatonos-dbus-broker.so in the APK). There is no standalone
 // /system_ext/bin broker; the per-app runtime never runs it as a process.
-android_app_import {
-    name: "MatonNotes",
-    optional_uses_libs: [
-        "androidx.window.extensions",
-        "androidx.window.sidecar",
-    ],
-    apk: "apps-built/Notes.apk",
-    product_specific: true,
-    preprocessed: true,
-}
-
-
-android_app_import {
-    name: "MatonTerminal",
-    optional_uses_libs: [
-        "androidx.window.extensions",
-        "androidx.window.sidecar",
-    ],
-    apk: "apps-built/Terminal.apk",
-    product_specific: true,
-    preprocessed: true,
-}
