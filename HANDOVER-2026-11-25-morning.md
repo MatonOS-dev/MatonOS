@@ -868,3 +868,13 @@ happened on live133. Instead, on live136 I reloaded hwsim by hand with
 - Killed orphan build-197 shell (PID 2814997, sleep loop). build-199 started with MATON_CREATE_APP_KEYS=1 (10 new
   app keys get created in server keys-old; sync to host ~/.config/matonos-keys afterwards).
 - Next: VM test 199 (all new apps, Settings pages, diskhealth avc, AirPlay service + mDNS, Terminal pairing).
+
+## 2026-12-01 ~02:55 — build-199 attempt 7 (dt=3dbf0a5c)
+Fixed since 01:45: shared rn-common check:release-linkage script; release signing
+via tools/gradle/maton-version.init.gradle (finalizeDsl, MATON_SIGNING_*);
+Calculator reanimated 4.5.1/worklets 0.10.1; build-apps prebuild hash without
+plugins/; systembridge broad sysfs_type reads dropped (neverallow sysfs,
+sysfs_batteryinfo, sysfs_leds). Apps step now passes (~49 min, all ABIs).
+Open: GPU usage + vendor/device ids on Settings usage page unavailable (PCI
+sysfs = plain sysfs) → export via a hardware-zone daemon/props; new app keys
+in server keys-old → sync to host ~/.config/matonos-keys after build.
