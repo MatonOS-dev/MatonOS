@@ -53,10 +53,6 @@ allow matonos_system_bridge sysfs_devices_system_cpu:file r_file_perms;
 allow matonos_system_bridge sysfs_devices_block:dir search;
 allow matonos_system_bridge sysfs_devices_block:file r_file_perms;
 allow matonos_system_bridge sysfs_devices_block:lnk_file read;
-# DRM class links resolve into PCI sysfs paths, whose per-device path labels vary by bus topology.
-allow matonos_system_bridge sysfs_type:dir search;
-allow matonos_system_bridge sysfs_type:file r_file_perms;
-allow matonos_system_bridge sysfs_type:lnk_file read;
 
 # Runtime sockets live in each stub's PM-owned app data and use stock app policy.
 
