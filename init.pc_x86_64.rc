@@ -75,7 +75,7 @@ on property:init.svc.vendor.pipewire=running
     start vendor.wireplumber
     start vendor.audio-hal-aidl
 
-# diskhealth: load the no-modalias SMART interface asynchronously after /vendor
+# hwinfo: load the no-modalias ATA SMART interface asynchronously after /vendor
 # is mounted. A missing or rejected module never delays boot.
 on post-fs
     exec_background u:r:vendor_modprobe:s0 -- /vendor/bin/modprobe -d /vendor/lib/modules matonos_ata_smart

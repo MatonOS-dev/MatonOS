@@ -91,7 +91,7 @@ final class SystemChannel extends vendor.matonos.channel.IChannel.Stub {
                 case "clear_caches": return clearCaches().toString();
                 case "quick_self_test": {
                     String disk = args.optString("disk", "");
-                    JSONObject result = diskHealthRequest("quick_self_test", disk);
+                    JSONObject result = hwinfoRequest("start_self_test", new JSONObject().put("disk", disk));
                     if (result.optString("message", "").contains("started"))
                         saveLastRun("quick_self_test_" + disk, System.currentTimeMillis());
                     return result.toString();
@@ -231,73 +231,36 @@ final class SystemChannel extends vendor.matonos.channel.IChannel.Stub {
 
     private JSONArray gpuState() throws Exception {
         JSONArray result = new JSONArray();
-        File[] cards = new File("/sys/class/drm").listFiles((dir, name) -> name.matches("card[0-9]+"));
-        if (cards == null) return result;
-        for (File card : cards) {
-            File device = new File(card, "device");
-            File resolved = device.getCanonicalFile();
-            String driver = "";
-            File driverLink = new File(device, "driver");
-            if (driverLink.exists()) driver = driverLink.getCanonicalFile().getName();
-            long vendor = parseHex(readText(new File(resolved, "vendor")));
-            long id = parseHex(readText(new File(resolved, "device")));
-            String vendorId = String.format(Locale.ROOT, "%04x", vendor);
-            String deviceId = String.format(Locale.ROOT, "%04x", id);
-            String name = "";
-            String detectedGpu = android.os.SystemProperties.get("vendor.maton.graphics.gpu", "");
-            String detectedName = android.os.SystemProperties.get("vendor.maton.graphics.gpu_name", "");
-            if (detectedGpu.equals(vendorId + ":" + deviceId)) name = detectedName;
-            if (name.isEmpty()) name = String.format(Locale.ROOT, "PCI %04x:%04x", vendor, id);
-            JSONObject gpu = new JSONObject().put("name", name).put("driver", driver)
-                    .put("vendorId", vendorId)
-                    .put("deviceId", deviceId)
-                    .put("busyPercent", JSONObject.NULL).put("vramUsed", JSONObject.NULL).put("vramTotal", JSONObject.NULL);
-            if ("amdgpu".equals(driver)) {
-                long busy = readLong(new File(resolved, "gpu_busy_percent").getPath(), -1);
-                if (busy >= 0) gpu.put("busyPercent", busy);
-                long used = readLong(new File(resolved, "mem_info_vram_used").getPath(), -1);
-                long capacity = readLong(new File(resolved, "mem_info_vram_total").getPath(), -1);
-                if (used >= 0) gpu.put("vramUsed", used);
-                if (capacity >= 0) gpu.put("vramTotal", capacity);
-            }
-            result.put(gpu);
+        JSONObject hwinfo = hwinfoRequest("gpu_usage", new JSONObject());
+        JSONArray hardwareGpus = hwinfo.optJSONArray("gpus");
+        if (hardwareGpus == null) return result;
+        for (int i = 0; i < hardwareGpus.length(); i++) {
+            JSONObject item = hardwareGpus.optJSONObject(i);
+            if (item == null) continue;
+            String vendorId = item.optString("vendor", "");
+            String deviceId = item.optString("device", "");
+            String name = String.format(Locale.ROOT, "PCI %s:%s", vendorId, deviceId);
+            result.put(new JSONObject().put("name", name).put("driver", item.optString("driver", ""))
+                    .put("vendorId", vendorId).put("deviceId", deviceId)
+                    .put("busyPercent", item.opt("busyPercent"))
+                    .put("vramUsed", JSONObject.NULL).put("vramTotal", JSONObject.NULL));
         }
         return result;
     }
 
     private JSONObject drives() throws Exception {
-        JSONArray disks = new JSONArray();
-        File[] block = new File("/sys/block").listFiles();
-        if (block != null) for (File entry : block) {
-            String name = entry.getName();
-            if (name.startsWith("loop") || name.startsWith("ram") || name.startsWith("zram") || name.startsWith("dm-")) continue;
-            JSONObject disk = new JSONObject();
-            String model = firstNonEmpty(readText(new File(entry, "device/model")), readText(new File(entry, "device/name")), name);
-            String serial = readText(new File(entry, "device/serial"));
-            long size = readLong(new File(entry, "size").getPath(), 0) * 512;
-            String transport = transport(entry);
-            JSONArray partitions = new JSONArray();
-            File[] children = entry.listFiles();
-            if (children != null) for (File child : children) if (new File(child, "partition").exists()) {
-                String partName = child.getName();
-                JSONObject partition = new JSONObject().put("name", partName).put("mountPoint", JSONObject.NULL)
-                        .put("filesystem", JSONObject.NULL).put("used", JSONObject.NULL).put("free", JSONObject.NULL);
-                fillMount(partition, partName);
-                partitions.put(partition);
+        JSONObject inventory = hwinfoRequest("list_disks", new JSONObject());
+        JSONArray disks = inventory.optJSONArray("disks");
+        if (disks == null) disks = new JSONArray();
+        for (int i = 0; i < disks.length(); i++) {
+            JSONObject disk = disks.optJSONObject(i);
+            if (disk == null) continue;
+            JSONArray partitions = disk.optJSONArray("partitions");
+            if (partitions == null) continue;
+            for (int j = 0; j < partitions.length(); j++) {
+                JSONObject partition = partitions.optJSONObject(j);
+                if (partition != null) fillMount(partition, partition.optString("name", ""));
             }
-            JSONObject health = diskHealthRequest("get_health", name);
-            JSONObject testStatus = diskHealthRequest("get_test_status", name);
-            String healthValue = health.optString("health", "Not available");
-            if ("USB".equals(transport) && "Not available".equals(healthValue))
-                healthValue = "Not available over this USB adapter";
-            disk.put("name", name).put("model", model).put("serialLast4", serial.length() > 4 ? serial.substring(serial.length() - 4) : serial)
-                    .put("size", size).put("transport", transport)
-                    .put("rotational", sysfsBoolean(new File(entry, "queue/rotational")))
-                    .put("removable", sysfsBoolean(new File(entry, "removable")))
-                    .put("partitions", partitions).put("health", healthValue)
-                    .put("smart", health.optJSONObject("smart") == null ? new JSONObject() : health.optJSONObject("smart"))
-                    .put("testStatus", testStatus.optString("testStatus", "Not available"));
-            disks.put(disk);
         }
         JSONObject storage = storageBreakdown();
         JSONObject lastRuns = new JSONObject();
@@ -422,42 +385,21 @@ final class SystemChannel extends vendor.matonos.channel.IChannel.Stub {
         context.getSharedPreferences("system-maintenance", Context.MODE_PRIVATE).edit().putLong(key, time).apply();
     }
 
-    private JSONObject diskHealthRequest(String command, String disk) {
-        // The init-created socket is optional. A missing service is a normal no-SMART fallback.
-        try (android.net.LocalSocket socket = new android.net.LocalSocket()) {
-            socket.connect(new android.net.LocalSocketAddress("matonos-diskhealth", android.net.LocalSocketAddress.Namespace.RESERVED));
-            socket.setSoTimeout(3000);
-            socket.getOutputStream().write((new JSONObject().put("command", command).put("disk", disk).toString() + "\n").getBytes(StandardCharsets.UTF_8));
-            socket.getOutputStream().flush();
-            BufferedReader reader = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
-            String response = reader.readLine();
-            if (response == null) throw new IllegalStateException("disk health daemon returned EOF command=" + command + " disk=" + disk);
-            return new JSONObject(response);
+    private JSONObject hwinfoRequest(String command, JSONObject args) {
+        try {
+            android.os.IBinder binder = ServiceManager.checkService("vendor.matonos.channel.IChannel/hwinfo");
+            vendor.matonos.channel.IChannel channel = vendor.matonos.channel.IChannel.Stub.asInterface(binder);
+            if (channel == null) throw new IllegalStateException("hwinfo channel is unavailable command=" + command);
+            return new JSONObject(channel.call(command, args.toString()));
         } catch (Exception e) {
-            Log.w(TAG, "Disk health unavailable command=" + command + " disk=" + disk + ": " + e);
-            try { return new JSONObject().put("health", "Not available").put("smart", new JSONObject()); }
-            catch (JSONException encoding) { throw new IllegalStateException("disk fallback JSON failed", encoding); }
+            Log.e(TAG, "Hardware information query failed command=" + command, e);
+            return new JSONObject();
         }
     }
 
     private static boolean isLinuxPackage(String name) {
         // Stub package identity uses the documented flatpak.<app id> prefix.
         return "org.matonos.linux".equals(name) || name.startsWith("flatpak.");
-    }
-    private static String transport(File entry) throws Exception {
-        String path = entry.getCanonicalPath().toLowerCase(Locale.ROOT);
-        if (path.contains("nvme")) return "NVMe";
-        if (path.contains("usb")) return "USB";
-        if (path.contains("virtio") || entry.getName().startsWith("vd")) return "virtio";
-        if (path.contains("ata") || path.contains("sata")) return "SATA";
-        if (entry.getName().startsWith("sd")) return "SCSI";
-        return "Other";
-    }
-    private static Object sysfsBoolean(File file) {
-        String value = readText(file);
-        if ("1".equals(value)) return true;
-        if ("0".equals(value)) return false;
-        return JSONObject.NULL;
     }
     private static String readText(File file) {
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8))) {
@@ -476,8 +418,6 @@ final class SystemChannel extends vendor.matonos.channel.IChannel.Stub {
         try { return Long.parseLong(value); }
         catch (NumberFormatException e) { Log.e(TAG, "Numeric sysfs/proc value invalid path=" + path + " value=" + value, e); return fallback; }
     }
-    private static long parseHex(String value) { try { return Long.parseLong(value.startsWith("0x") ? value.substring(2) : value, 16); } catch (NumberFormatException e) { return 0; } }
-    private static String firstNonEmpty(String... values) { for (String value : values) if (value != null && !value.isEmpty()) return value; return ""; }
     private static final class Subscription {
         final String topic; final vendor.matonos.channel.IChannelListener listener;
         Subscription(String topic, vendor.matonos.channel.IChannelListener listener) { this.topic = topic; this.listener = listener; }

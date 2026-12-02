@@ -8,6 +8,7 @@ type matonos_driver_helper_exec, exec_type, vendor_file_type, file_type;
 type matonos_driver_data_file, file_type, data_file_type;
 type matonos_channel_service, protected_service, hal_service_type, service_manager_type;
 type sysfs_iio_devices, fs_type, sysfs_type;
+type sysfs_ata_smart, fs_type, sysfs_type;
 # addons: GPT entries 6/7 hold service-written raw ext4 slot images, mounted RO.
 type matonos_addons_block_device, dev_type;
 # /mnt/vendor mountpoint is writable tmpfs, not immutable /vendor content.
@@ -102,11 +103,9 @@ allow matonos_driver_helper dm_device:blk_file rw_file_perms;
 # Image population writes the mapped install images (maton-img-*).
 allow matonos_driver dm_device:blk_file rw_file_perms;
 allow matonos_driver_helper self:capability sys_admin;
+allow matonos_driver self:capability sys_admin;
 # Drive health: the helper prints SMART JSON on a pipe to the installer.
 allow matonos_driver_helper matonos_driver:fifo_file { getattr write };
-# SATA SMART (SG_IO ATA pass-through) needs CAP_SYS_RAWIO, which platform
-# policy forbids vendor domains on user builds: there SATA shows "unknown".
-userdebug_or_eng(`allow matonos_driver_helper self:capability sys_rawio;')
 typeattribute matonos_driver_helper vendor_executes_system_violators;
 
 # The PipeWire AIDL HAL uses the stock hal_audio_default domain.
@@ -277,9 +276,13 @@ allow matonos_driver misc_block_device:blk_file rw_file_perms;
 # BLKGETDISKSEQ (0x1280): the ESP writer checks the disk identity before writing.
 # Block ioctls (BLK* = type 0x12, HDIO_GETGEO 0x0301) used by sgdisk, mke2fs, fsck and the FAT32 formatter.
 allowxperm { matonos_driver matonos_driver_helper } matonos_install_block_device:blk_file ioctl { 0x0301 0x1200-0x12ff };
-# Drive health for the install/repair screens: NVME_IOCTL_ADMIN_CMD (Get Log
-# Page) and SG_IO (ATA SMART pass-through; also needs sys_rawio, userdebug only).
-allowxperm matonos_driver_helper matonos_install_block_device:blk_file ioctl { 0x4e41 0x2285 };
+# NVME_IOCTL_ADMIN_CMD is used for the SMART / health log. The SG_IO ioctl is
+# deliberately absent; ATA SMART values come from the kernel's read-only sysfs.
+allowxperm matonos_driver matonos_install_block_device:blk_file ioctl 0x4e41;
+allowxperm matonos_driver_helper matonos_install_block_device:blk_file ioctl 0x4e41;
+# Drive inventory and SATA SMART data are read by the ODM hwinfo daemon.
+allow matonos_driver sysfs_ata_smart:dir search;
+allow matonos_driver sysfs_ata_smart:file r_file_perms;
 # mke2fs on the linear image-store dm device queries the same BLK* geometry.
 allowxperm matonos_driver_helper dm_device:blk_file ioctl { 0x1200-0x12ff };
 hal_server_domain(matonos_driver, hal_bootctl)

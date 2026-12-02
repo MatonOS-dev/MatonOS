@@ -1,7 +1,6 @@
 #include "DriveHealth.h"
 
 #include <linux/nvme_ioctl.h>
-#include <scsi/sg.h>
 #include <sys/ioctl.h>
 
 #include <cstring>
@@ -30,32 +29,6 @@ std::string Plural(uint64_t n, const char* one, const char* many) {
 void WearFinding(DriveHealth* h, unsigned used) {
     if (used > 100) Add(h, kError, "This SSD has used up its rated write cycles (" + std::to_string(used) + "%).");
     else if (used >= 80) Add(h, kWarning, "This SSD has used about " + std::to_string(used) + "% of its write cycles.");
-}
-
-bool AtaPassThrough(int fd, uint8_t feature, bool data_in, uint8_t data[512], uint8_t sense[32]) {
-    uint8_t cdb[16] = {};
-    cdb[0] = 0x85;                        // ATA PASS-THROUGH (16)
-    cdb[1] = data_in ? (4 << 1) : (3 << 1);  // PIO data-in / non-data
-    cdb[2] = data_in ? 0x0e : 0x20;       // data-in: T_DIR|BYT_BLOK|T_LENGTH=count; non-data: CK_COND
-    cdb[4] = feature;
-    cdb[6] = 1;
-    cdb[10] = 0x4f;                       // SMART signature
-    cdb[12] = 0xc2;
-    cdb[14] = 0xb0;                       // SMART
-    sg_io_hdr_t io{};
-    io.interface_id = 'S';
-    io.cmd_len = sizeof(cdb);
-    io.cmdp = cdb;
-    io.mx_sb_len = 32;
-    io.sbp = sense;
-    io.dxfer_direction = data_in ? SG_DXFER_FROM_DEV : SG_DXFER_NONE;
-    io.dxfer_len = data_in ? 512 : 0;
-    io.dxferp = data_in ? data : nullptr;
-    io.timeout = kTimeoutMs;
-    std::memset(sense, 0, 32);
-    if (ioctl(fd, SG_IO, &io) != 0) return false;
-    if (data_in) return (io.info & SG_INFO_OK_MASK) == SG_INFO_OK;
-    return true;  // CK_COND reports the ATA registers through sense data
 }
 
 }  // namespace
@@ -142,17 +115,9 @@ DriveHealth ReadDriveHealth(int fd, bool nvme, bool rotational) {
         if (ioctl(fd, NVME_IOCTL_ADMIN_CMD, &cmd) != 0) return {false, "nvme", {}};
         return EvaluateNvme(ParseNvmeHealthLog(log));
     }
-    AtaSmart smart;
-    smart.rotational = rotational;
-    uint8_t data[512] = {}, sense[32];
-    if (AtaPassThrough(fd, 0xda, false, data, sense) && sense[0] == 0x72 && sense[8] == 0x09) {
-        // ATA status return descriptor: LBA mid/high at bytes 9 and 11.
-        const uint8_t mid = sense[8 + 9], high = sense[8 + 11];
-        if (mid == 0x4f && high == 0xc2) smart.status_known = true;
-        else if (mid == 0xf4 && high == 0x2c) smart.status_known = smart.status_failing = true;
-    }
-    if (AtaPassThrough(fd, 0xd0, true, data, sense)) smart.attributes = ParseAtaAttributes(data);
-    return EvaluateAta(smart);
+    (void)fd;
+    (void)rotational;
+    return {false, "ata", {}};
 }
 
 std::string HealthToJson(const DriveHealth& health) {

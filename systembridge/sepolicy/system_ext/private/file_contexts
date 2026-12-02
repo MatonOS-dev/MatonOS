@@ -1,4 +1,2 @@
 /dev/ntsync u:object_r:ntsync_device:s0
-/system_ext/bin/matonos-diskhealth u:object_r:matonos_diskhealth_exec:s0
-/dev/socket/matonos-diskhealth u:object_r:matonos_diskhealth_socket:s0
 /maton_system/setup(/.*)? u:object_r:matonos_setup_file:s0

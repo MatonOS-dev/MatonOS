@@ -6,7 +6,7 @@ Subject: [PATCH] ata: add MatonOS ATA SMART sysfs interface
 Expose SMART data, thresholds, the self-test log and health status, and
 a short self-test trigger, for libata disks through a separate virtual
 class device. The kernel issues the ATA commands, allowing
-diskhealth to read SMART information without raw I/O privileges.
+the ODM hardware information service to read SMART information without raw I/O privileges.
 
 Signed-off-by: MatonOS <noreply@matonos>
 ---

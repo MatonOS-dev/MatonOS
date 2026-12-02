@@ -7,3 +7,5 @@ genfscon proc /sys/fs/file-max u:object_r:proc_maton_file_max:s0
 # btd: only the btusb driver's explicit binding controls are writable.
 genfscon sysfs /bus/usb/drivers/btusb/bind u:object_r:sysfs_maton_btusb:s0
 genfscon sysfs /bus/usb/drivers/btusb/unbind u:object_r:sysfs_maton_btusb:s0
+# SATA SMART values are read by matonos_driver through the ODM hwinfo service.
+genfscon sysfs /devices/virtual/ata_smart u:object_r:sysfs_ata_smart:s0
