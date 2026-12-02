@@ -43,3 +43,7 @@ allow pc_gpu_detect vendor_modprobe:process { signal sigkill };
 # virtio-gpu render node's capsets to choose the Vulkan HAL.
 allow pc_gpu_detect gpu_device:dir search;
 allow pc_gpu_detect gpu_device:chr_file { getattr open read write ioctl };
+
+# modprobe probes the kernel keyring for module signing; modules load without it.
+dontaudit vendor_modprobe self:key { search write };
+dontaudit kernel vendor_modprobe:key search;

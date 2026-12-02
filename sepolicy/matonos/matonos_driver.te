@@ -550,3 +550,9 @@ allow hal_camera_default vendor_configs_file:file r_file_perms;
 get_prop(hal_camera_default, matonos_camera_role_prop)
 # Mapper 5 locates its library through the AIDL allocator; frames are written into gralloc buffers.
 hal_client_domain(hal_camera_default, hal_graphics_allocator)
+
+# Denials classified 2026-12-03 (build-204 VM).
+# MediaProvider stats /oem/media while scanning and skips it; nothing to read there.
+dontaudit mediaprovider_app matonos_bootlogo_file:dir getattr;
+# Camera HAL capture threads raise their priority.
+allow hal_camera_default self:capability sys_nice;
