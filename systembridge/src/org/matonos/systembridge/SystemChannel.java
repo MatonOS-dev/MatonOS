@@ -65,7 +65,11 @@ final class SystemChannel extends vendor.matonos.channel.IChannel.Stub {
     private final Runnable usageTick = new Runnable() {
         @Override public void run() {
             if (!hasTopic("usage")) { usageWatching = false; return; }
-            emit("usage", usage().toString());
+            try {
+                emit("usage", usage().toString());
+            } catch (Exception e) {
+                Log.e(TAG, "Usage sample failed", e);
+            }
             handler.postDelayed(this, 1000);
         }
     };
