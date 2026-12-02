@@ -35,6 +35,11 @@ PRODUCT_PACKAGES += MatonTerminal
 PRODUCT_PACKAGES += MatonClock
 PRODUCT_PACKAGES += MatonCalculator
 PRODUCT_PACKAGES += MatonAirPlay
+# PackageManager does not extract JNI libs of non-updated system apps, and the receiver
+# execs libshairport.so from nativeLibraryDir, so install them where that points.
+PRODUCT_COPY_FILES += \
+    $(foreach lib,libshairport.so libconfig.so,\
+      device/maton/pc_x86_64/audio/airplay-receiver/app/src/main/jniLibs/x86_64/$(lib):$(TARGET_COPY_OUT_PRODUCT)/app/MatonAirPlay/lib/x86_64/$(lib))
 PRODUCT_PACKAGES += MatonMusic
 PRODUCT_PACKAGES += MatonCalendar
 PRODUCT_PACKAGES += MatonContacts
