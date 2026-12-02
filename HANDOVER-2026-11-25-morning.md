@@ -938,3 +938,9 @@ in server keys-old → sync to host ~/.config/matonos-keys after build.
   dialog covers it (tap needs user OK). Seen: bridge polls media.camera every 1 s → avc find denied spam;
   host log amdgpu_cs_ctx_create2(prio=512) EACCES from RenderThread (suspect for the VM ANRs).
   Server build scripts: run with bash (sh → 'Bad substitution' on the exit line).
+- 22:50 build-203 verified via `service call vendor.matonos.channel.IChannel/hwinfo 1 s16 list_disks s16 '{}'`:
+  nvme0n1 Healthy + NVMe SMART, sda SATA Healthy + SMART (temp 31, hours 1) from the ata_smart module;
+  gpu_usage returns virtio-pci (no busy % in VM, expected). VM display is 640x480 (drmhwc exposes one
+  mode; `wm size` larger → drmhwc ERANGE, froze screen) so screenshots of Settings are unreadable.
+  0292ff46: trim padded model/serial, NVMe self-test status from the newest result entry, bridge may
+  find cameraserver (was 1/s denial spam). build-204 started 22:50 (run server scripts with `bash`).
