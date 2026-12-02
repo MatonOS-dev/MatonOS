@@ -949,3 +949,6 @@ in server keys-old → sync to host ~/.config/matonos-keys after build.
   denials = the 4 known (mediaprovider /oem/media, vendor_modprobe key, hal_camera sys_nice,
   pc_gpu_detect sys_admin). Deleted ~/matonos/vm/live193 and server backup/prebuilt-kernel-pre-smart
   (build-204 kernel boots). SATA SMART task DONE.
+- 12-03 00:0x denials: dontaudit mediaprovider /oem/media getattr + vendor_modprobe key probes; allow
+  hal_camera sys_nice (commit before this). pc_gpu_detect sys_admin (pc-virtgpu-caps on render node,
+  GETPARAM/GET_CAPS) left audited: source unknown, detection still works. Rides the next build.
