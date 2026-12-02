@@ -924,3 +924,12 @@ in server keys-old → sync to host ~/.config/matonos-keys after build.
   full CPU (also why the VM ANRs). Fixed 77546674 (listen + fatal non-transient accept errors), verified by bind-
   mounting an NDK build from a tmpfs (/data is nosuid → nosuid_transition denial): listens, rejects non-bridge peers.
   Bridge path not yet seen (SystemUI ANR dialog covered Drives page). build-202 started 18:05.
+
+## 2026-12-02 19:45 — build-202 VM result + hwinfo channel
+- build-202: diskhealth daemon runs + listens, load 0.2 (spin fixed). Settings › Drives still empty:
+  bridge `/sys/block` read denied (sysfs dir, CTS neverallow for core-platform) → no disks listed.
+  "Settings isn't responding" = hwui RenderThread stall in VM (Launcher3 icon shape), not our code.
+- Fix in progress: luna job `hwinfo-channel` (out/pc-logs/agents/hwinfo-channel.md): vendor
+  `matonos-hwinfod` on /odm/bin, IChannel/hwinfo (list_disks + SMART from ata_smart sysfs + NVMe,
+  self-test, gpu_usage); bridge calls it; diskhealth/ and the userdebug sys_rawio SMART path deleted.
+  Next: review luna's commit, build-203, VM retest Drives + GPU usage.
