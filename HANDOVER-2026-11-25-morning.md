@@ -908,3 +908,15 @@ in server keys-old → sync to host ~/.config/matonos-keys after build.
   javac step verified alone on server via the logged command). Rerun from 16:00 on dt=89f9ce32.
 - Queued after the VM test: GPU usage % via the matonos_driver channel; GPU vendor/device from the existing
   vendor.maton.graphics.* props (needs a bridge read rule).
+
+## 2026-12-02 17:05 — build-200 OK (16:48), live VM ~/matonos/vm/live200
+- VM: live200 = live.img (200) + target.img/vars.fd moved from live193 (193 install still on target.img). QEMU needs
+  LD_LIBRARY_PATH=~/matonos/qemu-venus/lib (else system virglrenderer: undefined virgl_renderer_resource_map_fixed).
+  Boot ~7 min under host timeshift I/O (virtio-gpu vblank timeout WARNs, not the module).
+- SATA SMART module PASS: kernel 7.3.0-g789f9b742591, matonos_ata_smart loaded, /sys/devices/virtual/ata_smart/0:0:0:0
+  (sda, AHCI) labelled sysfs_ata_smart; status=ok, smart_data/thresholds/self_test_log read. Taint E = ublk_drv (old).
+- diskhealth daemon never ran (exit 1): init exports ANDROID_SOCKET_matonos_diskhealth ('-'→'_'). Fixed c53d3760 →
+  build-201 started 17:04 (-K). Retest: start matonos-diskhealth; nc -U health/test_status sda; Settings › Drives.
+- All new apps installed; AirPlay libs in /product/app/MatonAirPlay/lib/x86_64; receiver needs enabling in its UI.
+- Denials (unclassified vs older builds): mediaprovider getattr /oem/media (matonos_bootlogo_file), vendor_modprobe
+  key write, hal_camera sys_nice, pc_gpu_detect sys_admin.
