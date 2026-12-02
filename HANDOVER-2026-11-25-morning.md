@@ -933,4 +933,8 @@ in server keys-old → sync to host ~/.config/matonos-keys after build.
   `matonos-hwinfod` on /odm/bin, IChannel/hwinfo (list_disks + SMART from ata_smart sysfs + NVMe,
   self-test, gpu_usage); bridge calls it; diskhealth/ and the userdebug sys_rawio SMART path deleted.
   luna commit 2b306dae reviewed; 8e78ce8b restores GPU name (vendor.maton.graphics.gpu_name) + VRAM.
-  build-203 (dt=8e78ce8b) started 20:40. Next: VM retest Drives + GPU usage on build-203.
+  build-203 (dt=8e78ce8b) OK 21:31, on VM live200: hwinfod running, IChannel/hwinfo registered, bridge
+  call:drives → list_disks served, no hwinfod/bridge errors or denials. Page not seen yet: SystemUI ANR
+  dialog covers it (tap needs user OK). Seen: bridge polls media.camera every 1 s → avc find denied spam;
+  host log amdgpu_cs_ctx_create2(prio=512) EACCES from RenderThread (suspect for the VM ANRs).
+  Server build scripts: run with bash (sh → 'Bad substitution' on the exit line).
