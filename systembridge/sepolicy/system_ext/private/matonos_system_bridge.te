@@ -21,6 +21,9 @@ set_prop(matonos_system_bridge, matonos_camera_role_prop)
 allow matonos_system_bridge { activity_service audio_service content_capture_service gpu_service netstats_service wifi_service mount_service package_service storagestats_service }:service_manager find;
 # sleep: inspect the stock PowerManager dump for active wake locks.
 allow matonos_system_bridge power_service:service_manager find;
+# The camera availability callback (hardware "cameras" topic) needs the camera service.
+allow matonos_system_bridge cameraserver_service:service_manager find;
+binder_call(matonos_system_bridge, cameraserver)
 # SetupApplier sets the first-boot screen lock through LockPatternUtils.
 allow matonos_system_bridge lock_settings_service:service_manager find;
 binder_call(matonos_system_bridge, system_server)
