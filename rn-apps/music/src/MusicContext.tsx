@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { File, Paths } from "expo-file-system";
+import { Linking } from "react-native";
 import { useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync, type AudioPlayer } from "expo-audio";
 import { requestPermissionsAsync, getPermissionsAsync } from "expo-media-library";
 import { addLibraryChangedListener, albumArt, listSongs, type Song as MediaSong } from "../modules/matonos-media/src";
@@ -56,6 +57,18 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     const subscription = addLibraryChangedListener(() => { void loadSongs(false); });
     return () => { clearTimeout(timer); subscription.remove(); };
   }, []);
+  useEffect(() => {
+    const playUri = (uri: string) => {
+      try {
+        player.replace(uri);
+        player.play();
+        setOpenPlayer(true);
+      } catch (error) { logError("playing incoming audio URI failed", error); }
+    };
+    void Linking.getInitialURL().then((uri) => { if (uri) playUri(uri); }).catch((error: unknown) => logError("reading initial audio URI failed", error));
+    const subscription = Linking.addEventListener("url", ({ url }) => playUri(url));
+    return () => subscription.remove();
+  }, [player]);
   useEffect(() => {
     if (loading || permission !== true || restored.current) return;
     const timer = setTimeout(() => {

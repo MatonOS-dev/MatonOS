@@ -43,4 +43,7 @@ PRODUCT_COPY_FILES += \
 PRODUCT_PACKAGES += MatonMusic
 PRODUCT_PACKAGES += MatonCalendar
 PRODUCT_PACKAGES += MatonContacts
+
+PRODUCT_COPY_FILES += \
+    device/maton/pc_x86_64/apps/preferred-apps/matonos.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/preferred-apps/matonos.xml
 PRODUCT_PACKAGES += MatonNotes

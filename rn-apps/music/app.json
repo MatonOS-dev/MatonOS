@@ -8,7 +8,14 @@
     "newArchEnabled": true,
     "android": {
       "package": "org.matonos.music",
-      "versionCode": 1
+      "versionCode": 1,
+      "intentFilters": [
+        { "action": "MAIN", "category": ["LAUNCHER", "APP_MUSIC"] },
+        { "action": "VIEW", "category": ["DEFAULT", "BROWSABLE"], "data": [
+          { "mimeType": "audio/*", "scheme": "content" },
+          { "mimeType": "audio/*", "scheme": "file" }
+        ] }
+      ]
     },
     "plugins": [
       ["expo-audio", { "enableBackgroundPlayback": true }],

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<preferred-activities>
+    <item name="text">
+        <set name="org.matonos.notes/.MainActivity" />
+        <filter>
+            <action name="android.intent.action.VIEW" />
+            <cat name="android.intent.category.DEFAULT" />
+            <type name="text/*" />
+        </filter>
+    </item>
+    <item name="pdf">
+        <set name="org.matonos.notes/.MainActivity" />
+        <filter>
+            <action name="android.intent.action.VIEW" />
+            <cat name="android.intent.category.DEFAULT" />
+            <type name="application/pdf" />
+        </filter>
+    </item>
+    <item name="archives">
+        <set name="org.matonos.archives/.MainActivity" />
+        <filter>
+            <action name="android.intent.action.VIEW" />
+            <cat name="android.intent.category.DEFAULT" />
+            <type name="application/zip" />
+            <type name="application/x-zip-compressed" />
+            <type name="application/x-tar" />
+            <type name="application/gzip" />
+            <type name="application/x-gzip" />
+            <type name="application/x-bzip2" />
+            <type name="application/x-xz" />
+            <type name="application/x-7z-compressed" />
+        </filter>
+    </item>
+    <item name="audio">
+        <set name="org.matonos.music/.MainActivity" />
+        <filter>
+            <action name="android.intent.action.VIEW" />
+            <cat name="android.intent.category.DEFAULT" />
+            <type name="audio/*" />
+        </filter>
+    </item>
+</preferred-activities>
