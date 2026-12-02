@@ -952,3 +952,6 @@ in server keys-old → sync to host ~/.config/matonos-keys after build.
 - 12-03 00:0x denials: dontaudit mediaprovider /oem/media getattr + vendor_modprobe key probes; allow
   hal_camera sys_nice (commit before this). pc_gpu_detect sys_admin (pc-virtgpu-caps on render node,
   GETPARAM/GET_CAPS) left audited: source unknown, detection still works. Rides the next build.
+- 01:45 plan item 10 (default apps): luna job `default-apps` (out/pc-logs/agents/default-apps.md):
+  intent filters for calendar/contacts/clock/music (had none) + product preferred-apps XML.
+  Then: review → build-205 (also carries the denial fixes) → VM check.
