@@ -53,7 +53,7 @@ new file mode 100644
 index 0000000..d7a3b00
 --- /dev/null
 +++ b/drivers/ata/matonos_ata_smart.c
-@@ -0,0 +1,323 @@
+@@ -0,0 +1,325 @@
 +// SPDX-License-Identifier: GPL-2.0
 +/*
 + * Read-only SMART access for ATA disks through the SCSI ATA pass-through.
@@ -69,6 +69,7 @@ index 0000000..d7a3b00
 +#include <linux/slab.h>
 +#include <linux/sysfs.h>
 +#include <scsi/scsi_device.h>
++#include <scsi/scsi_driver.h>
 +#include <scsi/scsi_proto.h>
 +#include <scsi/scsi_status.h>
 +
@@ -213,8 +214,8 @@ index 0000000..d7a3b00
 +		if (pos + 2 + desc_len > end)
 +			return false;
 +		if (sense[pos] == 0x09 && desc_len >= 0x0c) {
-+			*lba_mid = sense[pos + 8];
-+			*lba_high = sense[pos + 10];
++			*lba_mid = sense[pos + 9];
++			*lba_high = sense[pos + 11];
 +			return true;
 +		}
 +		pos += 2 + desc_len;
@@ -277,7 +278,7 @@ index 0000000..d7a3b00
 +
 +static int smart_add_device(struct device *dev)
 +{
-+	struct scsi_device *sdev = to_scsi_device(dev);
++	struct scsi_device *sdev = to_scsi_device(dev->parent);
 +	struct matonos_ata_smart *smart;
 +	struct device *smart_dev;
 +	int ret;
@@ -288,7 +289,7 @@ index 0000000..d7a3b00
 +	smart = kzalloc_obj(*smart);
 +	if (!smart)
 +		return -ENOMEM;
-+	smart->sdev = to_scsi_device(get_device(dev));
++	smart->sdev = to_scsi_device(get_device(&sdev->sdev_gendev));
 +	mutex_init(&smart->lock);
 +
 +	ret = probe_smart(smart);
@@ -303,7 +304,8 @@ index 0000000..d7a3b00
 +		goto err_put;
 +	}
 +	smart->dev = smart_dev;
-+	ret = sysfs_create_link(&smart_dev->kobj, &dev->kobj, "scsi_device");
++	ret = sysfs_create_link(&smart_dev->kobj, &sdev->sdev_gendev.kobj,
++				"scsi_device");
 +	if (ret)
 +		goto err_device;
 +
@@ -316,12 +318,12 @@ index 0000000..d7a3b00
 +err_device:
 +	device_unregister(smart_dev);
 +err_put:
-+	put_device(dev);
++	put_device(&sdev->sdev_gendev);
 +	kfree(smart);
 +	return ret;
 +err_probe:
 +	ret = 0;
-+	put_device(dev);
++	put_device(&sdev->sdev_gendev);
 +	kfree(smart);
 +	return ret;
 +}
@@ -332,7 +334,7 @@ index 0000000..d7a3b00
 +
 +	mutex_lock(&smart_devices_lock);
 +	list_for_each_entry_safe(smart, next, &smart_devices, list) {
-+		if (&smart->sdev->sdev_gendev != dev)
++		if (&smart->sdev->sdev_gendev != dev->parent)
 +			continue;
 +		list_del(&smart->list);
 +		mutex_unlock(&smart_devices_lock);
@@ -358,7 +360,7 @@ index 0000000..d7a3b00
 +	if (IS_ERR(smart_class))
 +		return PTR_ERR(smart_class);
 +
-+	ret = class_interface_register(&smart_interface);
++	ret = scsi_register_interface(&smart_interface);
 +	if (ret) {
 +		class_destroy(smart_class);
 +		return ret;
@@ -368,7 +370,7 @@ index 0000000..d7a3b00
 +
 +static void __exit matonos_ata_smart_exit(void)
 +{
-+	class_interface_unregister(&smart_interface);
++	scsi_unregister_interface(&smart_interface);
 +	class_destroy(smart_class);
 +}
 +
