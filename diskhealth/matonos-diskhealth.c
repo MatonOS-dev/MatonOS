@@ -278,8 +278,9 @@ static void handle_request(int client) {
 }
 
 int main(void) {
-    const char *socket_env = getenv("ANDROID_SOCKET_matonos-diskhealth");
-    if (socket_env == NULL) { ALOGE("init socket environment missing name=matonos-diskhealth"); return 1; }
+    // init names the variable ANDROID_SOCKET_<name> with non-alphanumerics turned into '_'.
+    const char *socket_env = getenv("ANDROID_SOCKET_matonos_diskhealth");
+    if (socket_env == NULL) { ALOGE("init socket environment missing name=ANDROID_SOCKET_matonos_diskhealth"); return 1; }
     char *end = NULL; long socket_fd = strtol(socket_env, &end, 10);
     if (end == socket_env || *end != '\0' || socket_fd < 0 || socket_fd > INT32_MAX) {
         ALOGE("invalid init socket fd value=%s", socket_env); return 1;
