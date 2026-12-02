@@ -892,3 +892,14 @@ in server keys-old → sync to host ~/.config/matonos-keys after build.
   (QEMU ide/ahci), `ls /sys/devices/virtual/ata_smart`, avc denials.
 - Still open: matonos_driver_helper keeps an old SG_IO SMART path (userdebug
   sys_rawio); GPU usage via hw-zone daemon.
+
+## 2026-12-02 14:40 — build-200 rerun (dt=87191d3a, -K)
+- Kernel built separately (server kernel-ack73d.sh: KERNEL_SRC=ack-7.3, stage ack-7.3-stage-smart, 6244 modules incl.
+  matonos_ata_smart.ko, 7.3.0-g789f9b742591) and copied into server dt prebuilt/; old kernel in
+  /mnt/data/matonos/backup/prebuilt-kernel-pre-smart (delete once build-200 boots). build.sh without -K fails on the
+  server (no KERNEL_SRC), so kernels go this way.
+- First -K run failed in pass 2: MatonAirPlay.apk had compressed JNI libs. Fixed: apex_media wip/airplay-receiver
+  useLegacyPackaging=false; apps.mk copies libshairport.so + libconfig.so to product/app/MatonAirPlay/lib/x86_64
+  (PM never extracts libs for non-updated system apps; receiver execs from nativeLibraryDir).
+- Rerun started 14:32. Next: VM test (lsmod matonos_ata_smart, /sys/devices/virtual/ata_smart, Settings › Drives,
+  AirPlay receiver starts shairport, avc denials).
