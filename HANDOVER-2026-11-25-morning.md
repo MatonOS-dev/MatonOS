@@ -903,3 +903,8 @@ in server keys-old → sync to host ~/.config/matonos-keys after build.
   (PM never extracts libs for non-updated system apps; receiver execs from nativeLibraryDir).
 - Rerun started 14:32. Next: VM test (lsmod matonos_ata_smart, /sys/devices/virtual/ata_smart, Settings › Drives,
   AirPlay receiver starts shairport, avc denials).
+- 15:17/16:00 reruns: pass 2 javac errors in systembridge SystemChannel.java (usage page 4d032d4e, never compiled
+  before): freeStorageAndNotify UUID→2-arg overload (2b02d3f4); usageTick uncaught checked exception (89f9ce32,
+  javac step verified alone on server via the logged command). Rerun from 16:00 on dt=89f9ce32.
+- Queued after the VM test: GPU usage % via the matonos_driver channel; GPU vendor/device from the existing
+  vendor.maton.graphics.* props (needs a bridge read rule).
