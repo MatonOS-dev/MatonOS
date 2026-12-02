@@ -239,11 +239,14 @@ final class SystemChannel extends vendor.matonos.channel.IChannel.Stub {
             if (item == null) continue;
             String vendorId = item.optString("vendor", "");
             String deviceId = item.optString("device", "");
-            String name = String.format(Locale.ROOT, "PCI %s:%s", vendorId, deviceId);
+            String name = "";
+            if (android.os.SystemProperties.get("vendor.maton.graphics.gpu", "").equals(vendorId + ":" + deviceId))
+                name = android.os.SystemProperties.get("vendor.maton.graphics.gpu_name", "");
+            if (name.isEmpty()) name = String.format(Locale.ROOT, "PCI %s:%s", vendorId, deviceId);
             result.put(new JSONObject().put("name", name).put("driver", item.optString("driver", ""))
                     .put("vendorId", vendorId).put("deviceId", deviceId)
                     .put("busyPercent", item.opt("busyPercent"))
-                    .put("vramUsed", JSONObject.NULL).put("vramTotal", JSONObject.NULL));
+                    .put("vramUsed", item.opt("vramUsed")).put("vramTotal", item.opt("vramTotal")));
         }
         return result;
     }
