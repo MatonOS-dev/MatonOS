@@ -16,3 +16,6 @@ type sysfs_matonos_pci_id, fs_type, sysfs_type;
 type sysfs_matonos_product_name, fs_type, sysfs_type;
 type ntsync_device, dev_type, mlstrustedobject;
 system_public_prop(matonos_systembridge_uid_prop)
+
+# SMART files of the matonos_ata_smart kernel module (/sys/devices/virtual/ata_smart).
+type sysfs_ata_smart, fs_type, sysfs_type;

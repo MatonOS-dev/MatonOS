@@ -10,12 +10,14 @@ type matonos_diskhealth_socket, file_type, coredomain_socket;
 typeattribute matonos_diskhealth coredomain;
 init_daemon_domain(matonos_diskhealth)
 allow matonos_diskhealth matonos_install_block_device:blk_file { open read getattr ioctl };
-allowxperm matonos_diskhealth matonos_install_block_device:blk_file ioctl { 0x2285 0x4e41 };
-# NVMe admin commands require CAP_SYS_ADMIN; ATA SG_IO passthrough requires CAP_SYS_RAWIO.
+# NVMe admin passthrough (needs CAP_SYS_ADMIN); SCSI_IOCTL_GET_IDLUN and
+# GET_BUS_NUMBER map sdX to its /sys/devices/virtual/ata_smart/H:C:T:L dir.
+allowxperm matonos_diskhealth matonos_install_block_device:blk_file ioctl { 0x4e41 0x5382 0x5386 };
 allow matonos_diskhealth self:capability sys_admin;
-# SATA SMART (SG_IO ATA pass-through) needs sys_rawio, which platform policy
-# allows only on userdebug/eng. User builds report NVMe SMART only.
-userdebug_or_eng(`allow matonos_diskhealth self:capability sys_rawio;')
+# SATA SMART comes from the matonos_ata_smart kernel module, so no sys_rawio:
+# read data/logs/status, write short_self_test.
+allow matonos_diskhealth sysfs_ata_smart:dir search;
+allow matonos_diskhealth sysfs_ata_smart:file rw_file_perms;
 allow matonos_diskhealth matonos_diskhealth_socket:sock_file { getattr read write };
 allow matonos_system_bridge matonos_diskhealth_socket:sock_file write;
 allow matonos_system_bridge matonos_diskhealth:unix_stream_socket connectto;

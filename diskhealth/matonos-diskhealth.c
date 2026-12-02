@@ -21,8 +21,6 @@
 #define ALOGE(format, ...) __android_log_print(ANDROID_LOG_ERROR, TAG, "pid=%d " format, getpid(), ##__VA_ARGS__)
 #define ALOGI(format, ...) __android_log_print(ANDROID_LOG_INFO, TAG, "pid=%d " format, getpid(), ##__VA_ARGS__)
 #define NVME_IOCTL_ADMIN_CMD _IOWR('N', 0x41, struct nvme_admin_cmd)
-#define SG_IO 0x2285
-#define SG_DXFER_FROM_DEV (-3)
 #define CLOSE(fd) do { \
     int close_fd_ = (fd); \
     ALOGI("close fd=%d at %s:%d", close_fd_, __FILE__, __LINE__); \
@@ -39,24 +37,6 @@ struct nvme_admin_cmd {
     uint32_t cdw10, cdw11, cdw12, cdw13, cdw14, cdw15;
     uint32_t timeout_ms, result;
 };
-
-typedef struct {
-    int interface_id;
-    int dxfer_direction;
-    unsigned char cmd_len, mx_sb_len;
-    unsigned short iovec_count;
-    unsigned int dxfer_len;
-    void *dxferp;
-    unsigned char *cmdp;
-    unsigned char *sbp;
-    unsigned int timeout, flags;
-    int pack_id;
-    void *usr_ptr;
-    unsigned char status, masked_status, msg_status, sb_len_wr;
-    unsigned short host_status, driver_status;
-    int resid;
-    unsigned int duration, info;
-} sg_io_hdr_t;
 
 static uint64_t le64(const unsigned char *p) {
     uint64_t v = 0;
@@ -147,50 +127,67 @@ static void nvme_health(int fd, int self_test, int test_status) {
         (unsigned long long)le64(log + 160));
 }
 
-static int ata_pass(int fd, unsigned char feature, unsigned char command,
-                    unsigned char *data, size_t data_len, unsigned char sector_count,
-                    unsigned char lba_low) {
-    unsigned char cdb[16] = {0x85, 0x08, 0x0e};
-    unsigned char sense[64] = {0};
-    sg_io_hdr_t io;
-    memset(&io, 0, sizeof(io));
-    if (data == NULL) cdb[2] = 0x20;
-    cdb[4] = sector_count;
-    cdb[6] = lba_low; cdb[8] = 0x4f; cdb[10] = 0xc2; cdb[14] = command; cdb[3] = feature;
-    io.interface_id = 'S'; io.dxfer_direction = data ? SG_DXFER_FROM_DEV : -1;
-    io.cmd_len = sizeof(cdb); io.mx_sb_len = sizeof(sense); io.dxfer_len = (unsigned int)data_len;
-    io.dxferp = data; io.cmdp = cdb; io.sbp = sense; io.timeout = 10000;
-    if (ioctl(fd, SG_IO, &io) < 0) {
+/* SATA SMART comes from the matonos_ata_smart kernel module (no raw I/O
+ * capability needed): /sys/devices/virtual/ata_smart/H:C:T:L/. */
+#define SCSI_IOCTL_GET_IDLUN_ 0x5382
+#define SCSI_IOCTL_GET_BUS_NUMBER_ 0x5386
+static int ata_smart_dir(int fd, char *dir, size_t dir_len) {
+    int idlun[2] = {0}, bus = 0;
+    if (ioctl(fd, SCSI_IOCTL_GET_IDLUN_, idlun) < 0 || ioctl(fd, SCSI_IOCTL_GET_BUS_NUMBER_, &bus) < 0) {
+        int saved = errno; ALOGE("SCSI address lookup failed fd=%d errno=%d (%s)", fd, saved, strerror(saved));
+        return -1;
+    }
+    int length = snprintf(dir, dir_len, "/sys/devices/virtual/ata_smart/%d:%d:%d:%d",
+            bus, (idlun[0] >> 16) & 0xff, idlun[0] & 0xff, (idlun[0] >> 8) & 0xff);
+    return length < 0 || (size_t)length >= dir_len ? -1 : 0;
+}
+
+static ssize_t ata_smart_read(const char *dir, const char *name, void *buffer, size_t length) {
+    char path[320];
+    snprintf(path, sizeof(path), "%s/%s", dir, name);
+    int fd = open(path, O_RDONLY | O_CLOEXEC);
+    if (fd < 0) {
         int saved = errno;
-        ALOGE("ATA SMART pass-through failed fd=%d command=0x%02x errno=%d (%s)", fd, command, saved, strerror(saved));
+        if (saved != ENOENT) ALOGE("SMART sysfs open failed path=%s errno=%d (%s)", path, saved, strerror(saved));
         return -1;
     }
-    if (io.status != 0) {
-        if (data == NULL && io.sb_len_wr >= 22 && sense[0] == 0x72) {
-            for (unsigned int i = 8; i + 14 < io.sb_len_wr; ) {
-                unsigned int descriptor_length = sense[i + 1];
-                if (sense[i] == 0x09 && descriptor_length >= 0x0c && (sense[i + 9] & 0x01) == 0) return 0;
-                if (descriptor_length + 2 == 0) break;
-                i += descriptor_length + 2;
-            }
-        }
-        ALOGE("ATA SMART command failed fd=%d command=0x%02x status=%u host=%u driver=%u", fd, command, io.status, io.host_status, io.driver_status);
-        return -1;
+    size_t total = 0;
+    while (total < length) {
+        ssize_t count = read(fd, (char *)buffer + total, length - total);
+        if (count < 0 && errno == EINTR) continue;
+        if (count < 0) { int saved = errno; ALOGE("SMART sysfs read failed path=%s errno=%d (%s)", path, saved, strerror(saved)); CLOSE(fd); return -1; }
+        if (count == 0) break;
+        total += (size_t)count;
     }
-    return 0;
+    CLOSE(fd);
+    return (ssize_t)total;
 }
 
 static void ata_health(int fd, int self_test, int test_status) {
+    char dir[256];
+    struct stat st;
+    if (ata_smart_dir(fd, dir, sizeof(dir)) < 0 || stat(dir, &st) < 0) {
+        if (self_test) puts("{\"message\":\"Self-test is not available over this adapter\"}");
+        else if (test_status) puts("{\"testStatus\":\"Not available over this adapter\"}");
+        else puts("{\"health\":\"Not available\",\"smart\":{}}");
+        return;
+    }
     if (self_test) {
-        if (ata_pass(fd, 0xd4, 0xb0, NULL, 0, 1, 0) < 0) {
+        char path[320];
+        snprintf(path, sizeof(path), "%s/short_self_test", dir);
+        int test_fd = open(path, O_WRONLY | O_CLOEXEC);
+        if (test_fd < 0 || write(test_fd, "1", 1) != 1) {
+            int saved = errno; ALOGE("SMART self-test start failed path=%s errno=%d (%s)", path, saved, strerror(saved));
+            if (test_fd >= 0) CLOSE(test_fd);
             puts("{\"message\":\"Self-test is not available over this adapter\"}"); return;
         }
+        CLOSE(test_fd);
         puts("{\"message\":\"SATA SMART short self-test started\"}");
         return;
     }
     if (test_status) {
         unsigned char log[512];
-        if (ata_pass(fd, 0xd5, 0xb0, log, sizeof(log), 1, 0x06) < 0) {
+        if (ata_smart_read(dir, "self_test_log", log, sizeof(log)) != (ssize_t)sizeof(log)) {
             puts("{\"testStatus\":\"Not available over this adapter\"}"); return;
         }
         unsigned int result = log[3];
@@ -199,12 +196,10 @@ static void ata_health(int fd, int self_test, int test_status) {
         printf("{\"testStatus\":\"%s\",\"completionCode\":%u}\n", label, result);
         return;
     }
-    unsigned char data[512], thresholds[512];
-    if (ata_pass(fd, 0xd0, 0xb0, data, sizeof(data), 1, 0) < 0 ||
-        ata_pass(fd, 0xd1, 0xb0, thresholds, sizeof(thresholds), 1, 0) < 0) {
+    unsigned char data[512];
+    if (ata_smart_read(dir, "smart_data", data, sizeof(data)) != (ssize_t)sizeof(data)) {
         puts("{\"health\":\"Not available\",\"smart\":{}}"); return;
     }
-    (void)thresholds;
     int temperature = -1, hours = -1, reallocated = -1, pending = -1, uncorrectable = -1;
     for (int offset = 2; offset + 12 <= 362; offset += 12) {
         unsigned int id = data[offset];
@@ -215,30 +210,12 @@ static void ata_health(int fd, int self_test, int test_status) {
         else if (id == 197) pending = (int)raw;
         else if (id == 198) uncorrectable = (int)raw;
     }
-    unsigned int status = 0;
-    unsigned char cdb[16] = {0x85, 0x08, 0x2e};
-    unsigned char sense[64] = {0};
-    sg_io_hdr_t io;
-    memset(&io, 0, sizeof(io));
-    cdb[8] = 0x4f; cdb[10] = 0xc2; cdb[14] = 0xb0;
-    io.interface_id = 'S'; io.dxfer_direction = -1; io.cmd_len = sizeof(cdb);
-    io.mx_sb_len = sizeof(sense); io.cmdp = cdb; io.sbp = sense; io.timeout = 10000;
-    if (ioctl(fd, SG_IO, &io) < 0) {
-        int saved = errno; ALOGE("ATA SMART RETURN STATUS failed fd=%d errno=%d (%s)", fd, saved, strerror(saved));
-    } else {
-        for (unsigned int i = 8; i + 14 < io.sb_len_wr; ) {
-            unsigned int descriptor_length = sense[i + 1];
-            if (sense[i] == 0x09 && descriptor_length >= 0x0c) {
-                if (sense[i + 6] == 0x4f && sense[i + 7] == 0xc2) status = 1;
-                else if (sense[i + 6] == 0xf4 && sense[i + 7] == 0x2c) status = 2;
-                break;
-            }
-            if (descriptor_length + 2 == 0) break;
-            i += descriptor_length + 2;
-        }
-    }
+    char status[16] = {0};
+    ssize_t status_length = ata_smart_read(dir, "status", status, sizeof(status) - 1);
+    const char *health = status_length > 0 && strncmp(status, "ok", 2) == 0 ? "Healthy" :
+            status_length > 0 && strncmp(status, "failing", 7) == 0 ? "Failing" : "Unknown";
     printf("{\"health\":\"%s\",\"smart\":{\"Temperature °C\":%d,\"Power-on hours\":%d,\"Reallocated sectors\":%d,\"Pending sectors\":%d,\"Uncorrectable sectors\":%d}}\n",
-        status == 1 ? "Healthy" : status == 2 ? "Failing" : "Unknown", temperature, hours, reallocated, pending, uncorrectable);
+        health, temperature, hours, reallocated, pending, uncorrectable);
 }
 
 static void handle_request(int client) {

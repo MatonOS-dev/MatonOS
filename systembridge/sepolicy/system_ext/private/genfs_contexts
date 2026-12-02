@@ -3,3 +3,5 @@ genfscon sysfs /kernel/mm/ksm u:object_r:sysfs_matonos_ksm:s0
 genfscon sysfs /devices/virtual/dmi/id/product_name u:object_r:sysfs_matonos_product_name:s0
 # Public manufacturer metadata queried by the in-app compositor; no serials.
 genfscon sysfs /devices/virtual/dmi/id/sys_vendor u:object_r:sysfs_matonos_product_name:s0
+# SATA SMART files of the matonos_ata_smart kernel module (diskhealth).
+genfscon sysfs /devices/virtual/ata_smart u:object_r:sysfs_ata_smart:s0

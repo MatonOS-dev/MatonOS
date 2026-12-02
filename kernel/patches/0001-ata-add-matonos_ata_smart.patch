@@ -3,16 +3,17 @@ From: MatonOS <noreply@matonos>
 Date: Wed, 2 Dec 2026 13:10:12 +0200
 Subject: [PATCH] ata: add MatonOS ATA SMART sysfs interface
 
-Expose read-only SMART data and health status for libata disks through a
-separate virtual class device. The kernel issues the ATA commands, allowing
+Expose SMART data, thresholds, the self-test log and health status, and
+a short self-test trigger, for libata disks through a separate virtual
+class device. The kernel issues the ATA commands, allowing
 diskhealth to read SMART information without raw I/O privileges.
 
 Signed-off-by: MatonOS <noreply@matonos>
 ---
  drivers/ata/Kconfig             |   9 +
  drivers/ata/Makefile            |   2 +
- drivers/ata/matonos_ata_smart.c | 323 ++++++++++++++++++++++++++++++++
- 3 files changed, 334 insertions(+)
+ drivers/ata/matonos_ata_smart.c | 373 ++++++++++++++++++++++++++++++++
+ 3 files changed, 384 insertions(+)
  create mode 100644 drivers/ata/matonos_ata_smart.c
 
 diff --git a/drivers/ata/Kconfig b/drivers/ata/Kconfig
@@ -53,10 +54,11 @@ new file mode 100644
 index 0000000..d7a3b00
 --- /dev/null
 +++ b/drivers/ata/matonos_ata_smart.c
-@@ -0,0 +1,325 @@
+@@ -0,0 +1,373 @@
 +// SPDX-License-Identifier: GPL-2.0
 +/*
-+ * Read-only SMART access for ATA disks through the SCSI ATA pass-through.
++ * SMART access for ATA disks through the SCSI ATA pass-through: data,
++ * thresholds, self-test log, health status and a short self-test trigger.
 + * Copyright (C) 2026 MatonOS
 + */
 +
@@ -76,6 +78,10 @@ index 0000000..d7a3b00
 +#define SMART_SENSE_SIZE 96
 +#define SMART_TIMEOUT (10 * HZ)
 +#define ATA_SMART_RETURN_STATUS 0xda
++#define ATA_SMART_EXEC_OFFLINE 0xd4
++#define ATA_SMART_READ_LOG 0xd5
++#define ATA_SMART_LOG_SELF_TEST 0x06
++#define ATA_SMART_SHORT_SELF_TEST 0x01
 +
 +struct matonos_ata_smart {
 +	struct list_head list;
@@ -89,7 +95,7 @@ index 0000000..d7a3b00
 +static struct class *smart_class;
 +
 +static int smart_command(struct matonos_ata_smart *smart, u8 command,
-+			 u8 feature, u8 lba_mid, u8 lba_high, void *buffer,
++			 u8 feature, u8 lba_low, void *buffer,
 +			 unsigned int length, bool ck_cond, u8 *sense,
 +			 unsigned int *sense_len)
 +{
@@ -104,8 +110,9 @@ index 0000000..d7a3b00
 +		cdb[2] |= 0x20;
 +	cdb[4] = feature;
 +	cdb[6] = length ? 1 : 0;
-+	cdb[10] = lba_mid;
-+	cdb[12] = lba_high;
++	cdb[8] = lba_low;
++	cdb[10] = 0x4f;
++	cdb[12] = 0xc2;
 +	cdb[14] = command;
 +	if (sense) {
 +		args.sense = sense;
@@ -130,7 +137,8 @@ index 0000000..d7a3b00
 +}
 +
 +static int smart_read_sector(struct matonos_ata_smart *smart, u8 feature,
-+			     char *buffer, loff_t offset, size_t count)
++			     u8 lba_low, char *buffer, loff_t offset,
++			     size_t count)
 +{
 +	u8 sector[ATA_SECT_SIZE];
 +	int ret;
@@ -140,7 +148,7 @@ index 0000000..d7a3b00
 +	count = min_t(size_t, count, sizeof(sector) - offset);
 +
 +	mutex_lock(&smart->lock);
-+	ret = smart_command(smart, ATA_CMD_SMART, feature, 0x4f, 0xc2,
++	ret = smart_command(smart, ATA_CMD_SMART, feature, lba_low,
 +			    sector, sizeof(sector), false, NULL, NULL);
 +	if (!ret)
 +		memcpy(buffer, sector + offset, count);
@@ -156,7 +164,7 @@ index 0000000..d7a3b00
 +	struct device *dev = kobj_to_dev(kobj);
 +	struct matonos_ata_smart *smart = dev_get_drvdata(dev);
 +
-+	return smart_read_sector(smart, ATA_SMART_READ_VALUES, buffer,
++	return smart_read_sector(smart, ATA_SMART_READ_VALUES, 0, buffer,
 +				 offset, count);
 +}
 +
@@ -167,8 +175,19 @@ index 0000000..d7a3b00
 +	struct device *dev = kobj_to_dev(kobj);
 +	struct matonos_ata_smart *smart = dev_get_drvdata(dev);
 +
-+	return smart_read_sector(smart, ATA_SMART_READ_THRESHOLDS, buffer,
++	return smart_read_sector(smart, ATA_SMART_READ_THRESHOLDS, 1, buffer,
 +				 offset, count);
++}
++
++static ssize_t self_test_log_read(struct file *file, struct kobject *kobj,
++				  const struct bin_attribute *attr, char *buffer,
++				  loff_t offset, size_t count)
++{
++	struct device *dev = kobj_to_dev(kobj);
++	struct matonos_ata_smart *smart = dev_get_drvdata(dev);
++
++	return smart_read_sector(smart, ATA_SMART_READ_LOG,
++				 ATA_SMART_LOG_SELF_TEST, buffer, offset, count);
 +}
 +
 +static const struct bin_attribute bin_attr_smart_data = {
@@ -189,9 +208,19 @@ index 0000000..d7a3b00
 +	.read = smart_thresholds_read,
 +};
 +
++static const struct bin_attribute bin_attr_self_test_log = {
++	.attr = {
++		.name = "self_test_log",
++		.mode = 0444,
++	},
++	.size = ATA_SECT_SIZE,
++	.read = self_test_log_read,
++};
++
 +static const struct bin_attribute *const smart_bin_attrs[] = {
 +	&bin_attr_smart_data,
 +	&bin_attr_smart_thresholds,
++	&bin_attr_self_test_log,
 +	NULL,
 +};
 +
@@ -234,7 +263,7 @@ index 0000000..d7a3b00
 +
 +	mutex_lock(&smart->lock);
 +	ret = smart_command(smart, ATA_CMD_SMART, ATA_SMART_RETURN_STATUS,
-+			    0x4f, 0xc2, NULL, 0, true, sense, &sense_len);
++			    0, NULL, 0, true, sense, &sense_len);
 +	mutex_unlock(&smart->lock);
 +	if (ret < 0)
 +		return ret;
@@ -249,8 +278,28 @@ index 0000000..d7a3b00
 +
 +static DEVICE_ATTR_RO(status);
 +
++/* Any write starts a short offline self-test; progress is in self_test_log. */
++static ssize_t short_self_test_store(struct device *dev,
++				     struct device_attribute *attr,
++				     const char *buffer, size_t count)
++{
++	struct matonos_ata_smart *smart = dev_get_drvdata(dev);
++	int ret;
++
++	mutex_lock(&smart->lock);
++	ret = smart_command(smart, ATA_CMD_SMART, ATA_SMART_EXEC_OFFLINE,
++			    ATA_SMART_SHORT_SELF_TEST, NULL, 0, false, NULL,
++			    NULL);
++	mutex_unlock(&smart->lock);
++
++	return ret ? ret : count;
++}
++
++static DEVICE_ATTR_WO(short_self_test);
++
 +static struct attribute *smart_attrs[] = {
 +	&dev_attr_status.attr,
++	&dev_attr_short_self_test.attr,
 +	NULL,
 +};
 +
@@ -270,7 +319,7 @@ index 0000000..d7a3b00
 +
 +	mutex_lock(&smart->lock);
 +	ret = smart_command(smart, ATA_CMD_SMART, ATA_SMART_RETURN_STATUS,
-+			    0x4f, 0xc2, NULL, 0, false, NULL, NULL);
++			    0, NULL, 0, false, NULL, NULL);
 +	mutex_unlock(&smart->lock);
 +
 +	return ret;
@@ -377,7 +426,7 @@ index 0000000..d7a3b00
 +module_init(matonos_ata_smart_init);
 +module_exit(matonos_ata_smart_exit);
 +
-+MODULE_DESCRIPTION("MatonOS read-only ATA SMART sysfs interface");
++MODULE_DESCRIPTION("MatonOS ATA SMART sysfs interface");
 +MODULE_LICENSE("GPL");
 -- 
 2.43.0
