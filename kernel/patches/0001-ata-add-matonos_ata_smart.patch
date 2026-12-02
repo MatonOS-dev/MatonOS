@@ -1,0 +1,382 @@
+From 64bc2318fa4ed6d494f266c6911ab28bf1a5699d Mon Sep 17 00:00:00 2001
+From: MatonOS <noreply@matonos>
+Date: Wed, 2 Dec 2026 13:10:12 +0200
+Subject: [PATCH] ata: add MatonOS ATA SMART sysfs interface
+
+Expose read-only SMART data and health status for libata disks through a
+separate virtual class device. The kernel issues the ATA commands, allowing
+diskhealth to read SMART information without raw I/O privileges.
+
+Signed-off-by: MatonOS <noreply@matonos>
+---
+ drivers/ata/Kconfig             |   9 +
+ drivers/ata/Makefile            |   2 +
+ drivers/ata/matonos_ata_smart.c | 323 ++++++++++++++++++++++++++++++++
+ 3 files changed, 334 insertions(+)
+ create mode 100644 drivers/ata/matonos_ata_smart.c
+
+diff --git a/drivers/ata/Kconfig b/drivers/ata/Kconfig
+index 28ca856..42da2b1 100644
+--- a/drivers/ata/Kconfig
++++ b/drivers/ata/Kconfig
+@@ -31,6 +31,15 @@ menuconfig ATA
+ 
+ if ATA
+ 
++config MATONOS_ATA_SMART
++	tristate "MatonOS ATA SMART sysfs interface"
++	depends on ATA && SCSI
++	help
++	  Expose read-only SMART data and health status for libata disks through
++	  the SCSI ATA pass-through interface. Userspace can read the raw SMART
++	  data and thresholds, and query the drive's current health status without
++	  granting the reader raw I/O capabilities.
++
+ config ATA_NONSTANDARD
+        bool
+ 
+diff --git a/drivers/ata/Makefile b/drivers/ata/Makefile
+index b96025a..88c06e4 100644
+--- a/drivers/ata/Makefile
++++ b/drivers/ata/Makefile
+@@ -123,6 +123,8 @@ obj-$(CONFIG_ATA_GENERIC)	+= ata_generic.o
+ # Should be last libata driver
+ obj-$(CONFIG_PATA_LEGACY)	+= pata_legacy.o
+ 
++obj-$(CONFIG_MATONOS_ATA_SMART)	+= matonos_ata_smart.o
++
+ libata-y	:= libata-core.o libata-scsi.o libata-eh.o \
+ 	libata-transport.o libata-trace.o
+ libata-$(CONFIG_SATA_HOST)	+= libata-sata.o
+diff --git a/drivers/ata/matonos_ata_smart.c b/drivers/ata/matonos_ata_smart.c
+new file mode 100644
+index 0000000..d7a3b00
+--- /dev/null
++++ b/drivers/ata/matonos_ata_smart.c
+@@ -0,0 +1,323 @@
++// SPDX-License-Identifier: GPL-2.0
++/*
++ * Read-only SMART access for ATA disks through the SCSI ATA pass-through.
++ * Copyright (C) 2026 MatonOS
++ */
++
++#include <linux/ata.h>
++#include <linux/device.h>
++#include <linux/fs.h>
++#include <linux/kernel.h>
++#include <linux/module.h>
++#include <linux/mutex.h>
++#include <linux/slab.h>
++#include <linux/sysfs.h>
++#include <scsi/scsi_device.h>
++#include <scsi/scsi_proto.h>
++#include <scsi/scsi_status.h>
++
++#define SMART_SENSE_SIZE 96
++#define SMART_TIMEOUT (10 * HZ)
++#define ATA_SMART_RETURN_STATUS 0xda
++
++struct matonos_ata_smart {
++	struct list_head list;
++	struct scsi_device *sdev;
++	struct device *dev;
++	struct mutex lock; /* Serialize commands to this drive. */
++};
++
++static LIST_HEAD(smart_devices);
++static DEFINE_MUTEX(smart_devices_lock);
++static struct class *smart_class;
++
++static int smart_command(struct matonos_ata_smart *smart, u8 command,
++			 u8 feature, u8 lba_mid, u8 lba_high, void *buffer,
++			 unsigned int length, bool ck_cond, u8 *sense,
++			 unsigned int *sense_len)
++{
++	u8 cdb[16] = { 0 };
++	struct scsi_exec_args args = { 0 };
++	int result;
++
++	cdb[0] = ATA_16;
++	cdb[1] = (length ? 4 : 3) << 1;
++	cdb[2] = length ? 0x0e : 0;
++	if (ck_cond)
++		cdb[2] |= 0x20;
++	cdb[4] = feature;
++	cdb[6] = length ? 1 : 0;
++	cdb[10] = lba_mid;
++	cdb[12] = lba_high;
++	cdb[14] = command;
++	if (sense) {
++		args.sense = sense;
++		args.sense_len = SMART_SENSE_SIZE;
++	}
++
++	result = scsi_execute_cmd(smart->sdev, cdb, REQ_OP_DRV_IN,
++				  buffer, length, SMART_TIMEOUT, 0,
++				  sense ? &args : NULL);
++	if (sense_len)
++		*sense_len = args.sense_len;
++	if (ck_cond && result == SAM_STAT_CHECK_CONDITION)
++		return 1;
++	if (result) {
++		dev_err(&smart->sdev->sdev_gendev,
++			"SMART command 0x%02x failed: scsi_result=0x%x errno=%d\n",
++			command, result, result < 0 ? result : -EIO);
++		return -EIO;
++	}
++
++	return 0;
++}
++
++static int smart_read_sector(struct matonos_ata_smart *smart, u8 feature,
++			     char *buffer, loff_t offset, size_t count)
++{
++	u8 sector[ATA_SECT_SIZE];
++	int ret;
++
++	if (offset >= sizeof(sector))
++		return 0;
++	count = min_t(size_t, count, sizeof(sector) - offset);
++
++	mutex_lock(&smart->lock);
++	ret = smart_command(smart, ATA_CMD_SMART, feature, 0x4f, 0xc2,
++			    sector, sizeof(sector), false, NULL, NULL);
++	if (!ret)
++		memcpy(buffer, sector + offset, count);
++	mutex_unlock(&smart->lock);
++
++	return ret ? ret : count;
++}
++
++static ssize_t smart_data_read(struct file *file, struct kobject *kobj,
++			       const struct bin_attribute *attr, char *buffer,
++			       loff_t offset, size_t count)
++{
++	struct device *dev = kobj_to_dev(kobj);
++	struct matonos_ata_smart *smart = dev_get_drvdata(dev);
++
++	return smart_read_sector(smart, ATA_SMART_READ_VALUES, buffer,
++				 offset, count);
++}
++
++static ssize_t smart_thresholds_read(struct file *file, struct kobject *kobj,
++				     const struct bin_attribute *attr, char *buffer,
++				     loff_t offset, size_t count)
++{
++	struct device *dev = kobj_to_dev(kobj);
++	struct matonos_ata_smart *smart = dev_get_drvdata(dev);
++
++	return smart_read_sector(smart, ATA_SMART_READ_THRESHOLDS, buffer,
++				 offset, count);
++}
++
++static const struct bin_attribute bin_attr_smart_data = {
++	.attr = {
++		.name = "smart_data",
++		.mode = 0444,
++	},
++	.size = ATA_SECT_SIZE,
++	.read = smart_data_read,
++};
++
++static const struct bin_attribute bin_attr_smart_thresholds = {
++	.attr = {
++		.name = "smart_thresholds",
++		.mode = 0444,
++	},
++	.size = ATA_SECT_SIZE,
++	.read = smart_thresholds_read,
++};
++
++static const struct bin_attribute *const smart_bin_attrs[] = {
++	&bin_attr_smart_data,
++	&bin_attr_smart_thresholds,
++	NULL,
++};
++
++static const struct attribute_group smart_attribute_group = {
++	.bin_attrs = smart_bin_attrs,
++};
++
++static bool ata_return_descriptor(const u8 *sense, unsigned int sense_len,
++				  u8 *lba_mid, u8 *lba_high)
++{
++	unsigned int pos = 8;
++	unsigned int end;
++
++	if (sense_len < 8 || (sense[0] & 0x7f) != 0x72)
++		return false;
++	end = min_t(unsigned int, sense_len, 8 + sense[7]);
++	while (pos + 2 <= end) {
++		unsigned int desc_len = sense[pos + 1];
++
++		if (pos + 2 + desc_len > end)
++			return false;
++		if (sense[pos] == 0x09 && desc_len >= 0x0c) {
++			*lba_mid = sense[pos + 8];
++			*lba_high = sense[pos + 10];
++			return true;
++		}
++		pos += 2 + desc_len;
++	}
++	return false;
++}
++
++static ssize_t status_show(struct device *dev, struct device_attribute *attr,
++			   char *buffer)
++{
++	struct matonos_ata_smart *smart = dev_get_drvdata(dev);
++	u8 sense[SMART_SENSE_SIZE] = { 0 };
++	unsigned int sense_len = sizeof(sense);
++	u8 lba_mid, lba_high;
++	int ret;
++
++	mutex_lock(&smart->lock);
++	ret = smart_command(smart, ATA_CMD_SMART, ATA_SMART_RETURN_STATUS,
++			    0x4f, 0xc2, NULL, 0, true, sense, &sense_len);
++	mutex_unlock(&smart->lock);
++	if (ret < 0)
++		return ret;
++	if (!ata_return_descriptor(sense, sense_len, &lba_mid, &lba_high))
++		return sysfs_emit(buffer, "unknown\n");
++	if (lba_mid == 0x4f && lba_high == 0xc2)
++		return sysfs_emit(buffer, "ok\n");
++	if (lba_mid == 0xf4 && lba_high == 0x2c)
++		return sysfs_emit(buffer, "failing\n");
++	return sysfs_emit(buffer, "unknown\n");
++}
++
++static DEVICE_ATTR_RO(status);
++
++static struct attribute *smart_attrs[] = {
++	&dev_attr_status.attr,
++	NULL,
++};
++
++static const struct attribute_group smart_text_attribute_group = {
++	.attrs = smart_attrs,
++};
++
++static const struct attribute_group *smart_all_attribute_groups[] = {
++	&smart_text_attribute_group,
++	&smart_attribute_group,
++	NULL,
++};
++
++static int probe_smart(struct matonos_ata_smart *smart)
++{
++	int ret;
++
++	mutex_lock(&smart->lock);
++	ret = smart_command(smart, ATA_CMD_SMART, ATA_SMART_RETURN_STATUS,
++			    0x4f, 0xc2, NULL, 0, false, NULL, NULL);
++	mutex_unlock(&smart->lock);
++
++	return ret;
++}
++
++static int smart_add_device(struct device *dev)
++{
++	struct scsi_device *sdev = to_scsi_device(dev);
++	struct matonos_ata_smart *smart;
++	struct device *smart_dev;
++	int ret;
++
++	if (sdev->type != TYPE_DISK || strncmp(sdev->vendor, "ATA", 3))
++		return 0;
++
++	smart = kzalloc_obj(*smart);
++	if (!smart)
++		return -ENOMEM;
++	smart->sdev = to_scsi_device(get_device(dev));
++	mutex_init(&smart->lock);
++
++	ret = probe_smart(smart);
++	if (ret)
++		goto err_probe;
++
++	smart_dev = device_create_with_groups(smart_class, NULL, 0, smart,
++					      smart_all_attribute_groups,
++					      "%s", dev_name(dev));
++	if (IS_ERR(smart_dev)) {
++		ret = PTR_ERR(smart_dev);
++		goto err_put;
++	}
++	smart->dev = smart_dev;
++	ret = sysfs_create_link(&smart_dev->kobj, &dev->kobj, "scsi_device");
++	if (ret)
++		goto err_device;
++
++	mutex_lock(&smart_devices_lock);
++	list_add(&smart->list, &smart_devices);
++	mutex_unlock(&smart_devices_lock);
++
++	return 0;
++
++err_device:
++	device_unregister(smart_dev);
++err_put:
++	put_device(dev);
++	kfree(smart);
++	return ret;
++err_probe:
++	ret = 0;
++	put_device(dev);
++	kfree(smart);
++	return ret;
++}
++
++static void smart_remove_device(struct device *dev)
++{
++	struct matonos_ata_smart *smart, *next;
++
++	mutex_lock(&smart_devices_lock);
++	list_for_each_entry_safe(smart, next, &smart_devices, list) {
++		if (&smart->sdev->sdev_gendev != dev)
++			continue;
++		list_del(&smart->list);
++		mutex_unlock(&smart_devices_lock);
++		sysfs_remove_link(&smart->dev->kobj, "scsi_device");
++		device_unregister(smart->dev);
++		put_device(&smart->sdev->sdev_gendev);
++		kfree(smart);
++		return;
++	}
++	mutex_unlock(&smart_devices_lock);
++}
++
++static struct class_interface smart_interface = {
++	.add_dev = smart_add_device,
++	.remove_dev = smart_remove_device,
++};
++
++static int __init matonos_ata_smart_init(void)
++{
++	int ret;
++
++	smart_class = class_create("ata_smart");
++	if (IS_ERR(smart_class))
++		return PTR_ERR(smart_class);
++
++	ret = class_interface_register(&smart_interface);
++	if (ret) {
++		class_destroy(smart_class);
++		return ret;
++	}
++	return 0;
++}
++
++static void __exit matonos_ata_smart_exit(void)
++{
++	class_interface_unregister(&smart_interface);
++	class_destroy(smart_class);
++}
++
++module_init(matonos_ata_smart_init);
++module_exit(matonos_ata_smart_exit);
++
++MODULE_DESCRIPTION("MatonOS read-only ATA SMART sysfs interface");
++MODULE_LICENSE("GPL");
+-- 
+2.43.0
+
