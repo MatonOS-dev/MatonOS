@@ -381,7 +381,7 @@ final class SystemChannel extends vendor.matonos.channel.IChannel.Stub {
         long before = stats.queryStatsForUser(StorageManager.UUID_DEFAULT, Process.myUserHandle()).getCacheBytes();
         long targetFreeBytes = new File("/data").getTotalSpace();
         saveLastRun("clear_caches", System.currentTimeMillis());
-        context.getPackageManager().freeStorageAndNotify(StorageManager.UUID_DEFAULT, targetFreeBytes,
+        context.getPackageManager().freeStorageAndNotify(targetFreeBytes,
                 new IPackageDataObserver.Stub() {
                     @Override public void onRemoveCompleted(String packageName, boolean succeeded) {
                         try {
