@@ -286,11 +286,15 @@ int main(void) {
         ALOGE("invalid init socket fd value=%s", socket_env); return 1;
     }
     int server = (int)socket_fd;
+    // init only creates and binds the socket; listening is the daemon's job.
+    if (listen(server, SOMAXCONN) < 0) {
+        int saved = errno; ALOGE("listen failed fd=%d errno=%d (%s)", server, saved, strerror(saved)); return 1;
+    }
     for (;;) {
         int client = accept4(server, NULL, NULL, SOCK_CLOEXEC);
         if (client < 0) {
-            if (errno == EINTR) continue;
-            int saved = errno; ALOGE("accept failed fd=%d errno=%d (%s)", server, saved, strerror(saved)); continue;
+            if (errno == EINTR || errno == ECONNABORTED) continue;
+            int saved = errno; ALOGE("accept failed fd=%d errno=%d (%s)", server, saved, strerror(saved)); return 1;
         }
         int output_pipe[2];
         if (pipe(output_pipe) < 0) {
