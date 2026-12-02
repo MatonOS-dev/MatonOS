@@ -12,7 +12,10 @@ init_daemon_domain(matonos_diskhealth)
 allow matonos_diskhealth matonos_install_block_device:blk_file { open read getattr ioctl };
 allowxperm matonos_diskhealth matonos_install_block_device:blk_file ioctl { 0x2285 0x4e41 };
 # NVMe admin commands require CAP_SYS_ADMIN; ATA SG_IO passthrough requires CAP_SYS_RAWIO.
-allow matonos_diskhealth self:capability { sys_admin sys_rawio };
+allow matonos_diskhealth self:capability sys_admin;
+# SATA SMART (SG_IO ATA pass-through) needs sys_rawio, which platform policy
+# allows only on userdebug/eng. User builds report NVMe SMART only.
+userdebug_or_eng(`allow matonos_diskhealth self:capability sys_rawio;')
 allow matonos_diskhealth matonos_diskhealth_socket:sock_file { getattr read write };
 allow matonos_system_bridge matonos_diskhealth_socket:sock_file write;
 allow matonos_system_bridge matonos_diskhealth:unix_stream_socket connectto;
