@@ -878,3 +878,17 @@ sysfs_batteryinfo, sysfs_leds). Apps step now passes (~49 min, all ABIs).
 Open: GPU usage + vendor/device ids on Settings usage page unavailable (PCI
 sysfs = plain sysfs) → export via a hardware-zone daemon/props; new app keys
 in server keys-old → sync to host ~/.config/matonos-keys after build.
+
+## 2026-12-02 13:20 — build-200 (dt=0e4222a1, kernel rebuilt)
+- Build server moved to 192.168.3.71 (home network fault); ~/.ssh/config updated.
+- build-199 attempt 7 passed pass 1 (WebRTC patch OK); failed pass 2 on
+  sys_rawio neverallow → attempt 8 gated it; then stopped (superseded).
+- New: kernel/patches/0001-ata-add-matonos_ata_smart.patch (top-level, all kernel
+  lines): /sys/devices/virtual/ata_smart/H:C:T:L/{smart_data,smart_thresholds,
+  self_test_log,status,short_self_test}; loaded by init.pc_x86_64.rc post-fs
+  vendor_modprobe. diskhealth reads it (sdX → H:C:T:L via SCSI_IOCTL_GET_IDLUN /
+  GET_BUS_NUMBER); SG_IO + sys_rawio removed. sysfs_ata_smart type in system_ext.
+  Compile-checked against ACK 7.3 only — VM test: Settings › Drives on a SATA disk
+  (QEMU ide/ahci), `ls /sys/devices/virtual/ata_smart`, avc denials.
+- Still open: matonos_driver_helper keeps an old SG_IO SMART path (userdebug
+  sys_rawio); GPU usage via hw-zone daemon.
