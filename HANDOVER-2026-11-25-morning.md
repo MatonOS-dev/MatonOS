@@ -920,3 +920,7 @@ in server keys-old → sync to host ~/.config/matonos-keys after build.
 - All new apps installed; AirPlay libs in /product/app/MatonAirPlay/lib/x86_64; receiver needs enabling in its UI.
 - Denials (unclassified vs older builds): mediaprovider getattr /oem/media (matonos_bootlogo_file), vendor_modprobe
   key write, hal_camera sys_nice, pc_gpu_detect sys_admin.
+- 18:05 build-201 (17:52 OK) VM: daemon now starts but never listen()ed (init only binds) → accept EINVAL spin at
+  full CPU (also why the VM ANRs). Fixed 77546674 (listen + fatal non-transient accept errors), verified by bind-
+  mounting an NDK build from a tmpfs (/data is nosuid → nosuid_transition denial): listens, rejects non-bridge peers.
+  Bridge path not yet seen (SystemUI ANR dialog covered Drives page). build-202 started 18:05.
