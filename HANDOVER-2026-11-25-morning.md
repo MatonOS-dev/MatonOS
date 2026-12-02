@@ -944,3 +944,8 @@ in server keys-old → sync to host ~/.config/matonos-keys after build.
   mode; `wm size` larger → drmhwc ERANGE, froze screen) so screenshots of Settings are unreadable.
   0292ff46: trim padded model/serial, NVMe self-test status from the newest result entry, bridge may
   find cameraserver (was 1/s denial spam). build-204 started 22:50 (run server scripts with `bash`).
+- 23:50 build-204 on VM: model/serial trimmed, sda "No test recorded", NVMe "Completed" (QEMU returns a
+  zeroed self-test log; real drives mark unused entries 0xF). Bridge camera denials gone. Remaining
+  denials = the 4 known (mediaprovider /oem/media, vendor_modprobe key, hal_camera sys_nice,
+  pc_gpu_detect sys_admin). Deleted ~/matonos/vm/live193 and server backup/prebuilt-kernel-pre-smart
+  (build-204 kernel boots). SATA SMART task DONE.
