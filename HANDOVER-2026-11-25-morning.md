@@ -932,4 +932,5 @@ in server keys-old → sync to host ~/.config/matonos-keys after build.
 - Fix in progress: luna job `hwinfo-channel` (out/pc-logs/agents/hwinfo-channel.md): vendor
   `matonos-hwinfod` on /odm/bin, IChannel/hwinfo (list_disks + SMART from ata_smart sysfs + NVMe,
   self-test, gpu_usage); bridge calls it; diskhealth/ and the userdebug sys_rawio SMART path deleted.
-  Next: review luna's commit, build-203, VM retest Drives + GPU usage.
+  luna commit 2b306dae reviewed; 8e78ce8b restores GPU name (vendor.maton.graphics.gpu_name) + VRAM.
+  build-203 (dt=8e78ce8b) started 20:40. Next: VM retest Drives + GPU usage on build-203.
