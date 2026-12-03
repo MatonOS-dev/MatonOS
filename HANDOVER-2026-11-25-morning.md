@@ -960,3 +960,5 @@ in server keys-old → sync to host ~/.config/matonos-keys after build.
   clock SET_ALARM (apps don't consume those intents yet — follow-up). 3364802f fixes the XML to AOSP's
   PreferredComponent format (item name=component, match=600000, set=1). build-205 (3364802f) started.
   VM check: `pm dump-preferred` / `cmd package query-activities` for text/plain, audio/mpeg, zip.
+- 03:40 build-205 FAILED: vendor policy named private type mediaprovider_app. 3cf19258 drops that
+  dontaudit (denial stays, harmless). build-206 (3cf19258) started 03:40.
