@@ -996,3 +996,8 @@ in server keys-old → sync to host ~/.config/matonos-keys after build.
   Contacts + Screenshot (@expo/ui) render. Calendar failed "Loading calendars…": expo-calendar 57
   throws on legacy API from main entry → import `expo-calendar/legacy` (81826638), app-only
   build installed, month view renders. Next image build carries 81826638.
+
+## 12-03 ~19:45 watchdog
+Night plan items 1-10 done; 11 (F-Droid repo) waits for user OK. App fixes from the evening
+(Notes crash/loop/route, Music/Screenshot Compose, Clock UX, Terminal local shell, Calendar,
+Calculator) verified as app updates on VM; build-211 started (dt 0384707d) to carry them in the image.
