@@ -962,3 +962,8 @@ in server keys-old → sync to host ~/.config/matonos-keys after build.
   VM check: `pm dump-preferred` / `cmd package query-activities` for text/plain, audio/mpeg, zip.
 - 03:40 build-205 FAILED: vendor policy named private type mediaprovider_app. 3cf19258 drops that
   dontaudit (denial stays, harmless). build-206 (3cf19258) started 03:40.
+- 05:00 build-206 OK on VM: VIEW content:// zip → Archives, audio → Music, APP_CALENDAR/CONTACTS/MUSIC
+  resolve to ours. text/PDF still showed the chooser (set lacked HTMLViewer/Fennec) → fixed in the commit
+  before this; build-207 started. Note: preferred-apps XML is applied only on first boot of a user —
+  the VM test must use a fresh live image (it is). New harmless denial: bridge find IChannel/screenshot
+  (bridge channelFor() probe of an unregistered target; caller not found yet, low prio).
