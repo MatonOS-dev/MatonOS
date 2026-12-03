@@ -1,20 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <preferred-activities>
-    <item name="org.matonos.notes/.MainActivity" match="600000" always="true" set="2">
+    <item name="org.matonos.notes/.MainActivity" match="600000" always="true" set="1">
         <set name="org.matonos.notes/.MainActivity" />
-        <set name="com.android.htmlviewer/.HTMLViewerActivity" />
         <filter>
             <action name="android.intent.action.VIEW" />
             <cat name="android.intent.category.DEFAULT" />
+            <scheme name="content" />
+            <scheme name="file" />
             <type name="text/*" />
         </filter>
     </item>
-    <item name="org.matonos.notes/.MainActivity" match="600000" always="true" set="2">
+    <item name="org.matonos.notes/.MainActivity" match="600000" always="true" set="1">
         <set name="org.matonos.notes/.MainActivity" />
-        <set name="org.mozilla.fennec_fdroid/org.mozilla.fenix.IntentReceiverActivity" />
         <filter>
             <action name="android.intent.action.VIEW" />
             <cat name="android.intent.category.DEFAULT" />
+            <scheme name="content" />
+            <scheme name="file" />
             <type name="application/pdf" />
         </filter>
     </item>
@@ -23,6 +25,8 @@
         <filter>
             <action name="android.intent.action.VIEW" />
             <cat name="android.intent.category.DEFAULT" />
+            <scheme name="content" />
+            <scheme name="file" />
             <type name="application/zip" />
             <type name="application/x-zip-compressed" />
             <type name="application/x-tar" />
@@ -38,6 +42,8 @@
         <filter>
             <action name="android.intent.action.VIEW" />
             <cat name="android.intent.category.DEFAULT" />
+            <scheme name="content" />
+            <scheme name="file" />
             <type name="audio/*" />
         </filter>
     </item>
