@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { FlatList, Image, Pressable, SafeAreaView, TextInput, View, useColorScheme } from "react-native";
-import { Button, FilledTonalButton, IconButton, Slider, Text, useMaterialColors } from "@expo/ui/jetpack-compose";
+import { Button, FilledTonalButton, Host, IconButton, Slider, Text, useMaterialColors } from "@expo/ui/jetpack-compose";
 import { fillMaxWidth } from "@expo/ui/jetpack-compose/modifiers";
 import { useMusic } from "./MusicContext";
 
@@ -18,7 +18,7 @@ function MusicText({ children, style }: { children: ReactNode; style?: Record<st
   const colors = useMaterialColors();
   const { color, ...textStyle } = style ?? {};
   const resolvedColor = typeof color === "string" ? color : colors.onSurface;
-  return <Text color={resolvedColor} style={textStyle as Parameters<typeof Text>[0]["style"]}>{children}</Text>;
+  return <Host matchContents><Text color={resolvedColor} style={textStyle as Parameters<typeof Text>[0]["style"]}>{children}</Text></Host>;
 }
 export function MusicScreen() {
   const music = useMusic();
@@ -52,7 +52,7 @@ export function MusicScreen() {
   const header = (
     <View style={{ paddingHorizontal: 20, paddingTop: 16 }}>
       <MusicText style={titleText}>{activeGroup ? groupTitle(activeGroup, tab) : "Music"}</MusicText>
-      {group ? <Button onClick={() => setGroup(null)}><Text>Back to {tab.toLowerCase()}</Text></Button> : null}
+      {group ? <Host matchContents><Button onClick={() => setGroup(null)}><Text>Back to {tab.toLowerCase()}</Text></Button></Host> : null}
       <TextInput value={search} onChangeText={setSearch} placeholder="Search songs, artists, albums" placeholderTextColor={colors.onSurfaceVariant}
         style={{ backgroundColor: rowBackground, color: colors.onSurface, borderRadius: 28, paddingHorizontal: 18, paddingVertical: 13, marginBottom: 16 }} />
       {!group ? <View style={{ flexDirection: "row", gap: 8, marginBottom: 14 }}>{tabButtons}</View> : null}
@@ -95,12 +95,12 @@ export function MusicScreen() {
   const miniPlayer = music.current ? <Pressable onPress={() => music.setOpenPlayer(true)} style={{ position: "absolute", bottom: 8, left: 12, right: 12, backgroundColor: colors.surfaceContainerHigh, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 12 }}>
     {music.current.artwork ? <Image source={{ uri: music.current.artwork }} style={{ width: 44, height: 44, borderRadius: 10 }} /> : null}
     <View style={{ flex: 1 }}><MusicText style={{ fontWeight: "600" }}>{music.current.title}</MusicText><MusicText style={{ color: colors.onSurfaceVariant }}>{music.current.artist}</MusicText></View>
-    <IconButton onClick={music.toggle}><Text>{music.isPlaying ? "Ⅱ" : "▶"}</Text></IconButton>
-    <IconButton onClick={music.next}><Text>⏭</Text></IconButton>
+    <Host matchContents><IconButton onClick={music.toggle}><Text>{music.isPlaying ? "Ⅱ" : "▶"}</Text></IconButton></Host>
+    <Host matchContents><IconButton onClick={music.next}><Text>⏭</Text></IconButton></Host>
   </Pressable> : null;
   const fullPlayer = music.openPlayer && music.current ? <View style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, backgroundColor: background, paddingHorizontal: 24, paddingTop: 22, paddingBottom: 22, justifyContent: "space-between" }}>
     <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-      <IconButton onClick={() => music.setOpenPlayer(false)}><Text>⌄</Text></IconButton><MusicText style={{ fontWeight: "600" }}>NOW PLAYING</MusicText><View style={{ width: 40 }} />
+      <Host matchContents><IconButton onClick={() => music.setOpenPlayer(false)}><Text>⌄</Text></IconButton></Host><MusicText style={{ fontWeight: "600" }}>NOW PLAYING</MusicText><View style={{ width: 40 }} />
     </View>
     <View style={{ alignItems: "center", gap: 20 }}>
       {music.current.artwork ? <Image source={{ uri: music.current.artwork }} style={{ width: 280, height: 280, borderRadius: 24 }} /> :
@@ -108,14 +108,14 @@ export function MusicScreen() {
       <View style={{ alignItems: "center", gap: 6 }}><MusicText style={{ fontSize: 23, fontWeight: "700", textAlign: "center" }}>{music.current.title}</MusicText><MusicText style={{ fontSize: 17, color: colors.onSurfaceVariant }}>{music.current.artist}</MusicText></View>
     </View>
     <View style={{ gap: 10 }}>
-      <Slider value={music.duration ? music.currentTime / music.duration : 0} onValueChange={(value) => music.seek(value * music.duration)} modifiers={[fillMaxWidth()]} />
+      <Host matchContents><Slider value={music.duration ? music.currentTime / music.duration : 0} onValueChange={(value) => music.seek(value * music.duration)} modifiers={[fillMaxWidth()]} /></Host>
       <View style={{ flexDirection: "row", justifyContent: "space-between" }}><MusicText>{formatTime(music.currentTime)}</MusicText><MusicText>{formatTime(music.duration)}</MusicText></View>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 10 }}>
-        <IconButton onClick={() => music.setShuffle(!music.shuffle)}><Text>{music.shuffle ? "🔀" : "⇄"}</Text></IconButton>
-        <IconButton onClick={music.previous}><Text>⏮</Text></IconButton>
-        <FilledTonalButton onClick={music.toggle}><Text>{music.isPlaying ? "Ⅱ" : "▶"}</Text></FilledTonalButton>
-        <IconButton onClick={music.next}><Text>⏭</Text></IconButton>
-        <IconButton onClick={music.cycleRepeat}><Text>{music.repeat === "one" ? "↻¹" : "↻"}</Text></IconButton>
+        <Host matchContents><IconButton onClick={() => music.setShuffle(!music.shuffle)}><Text>{music.shuffle ? "🔀" : "⇄"}</Text></IconButton></Host>
+        <Host matchContents><IconButton onClick={music.previous}><Text>⏮</Text></IconButton></Host>
+        <Host matchContents><FilledTonalButton onClick={music.toggle}><Text>{music.isPlaying ? "Ⅱ" : "▶"}</Text></FilledTonalButton></Host>
+        <Host matchContents><IconButton onClick={music.next}><Text>⏭</Text></IconButton></Host>
+        <Host matchContents><IconButton onClick={music.cycleRepeat}><Text>{music.repeat === "one" ? "↻¹" : "↻"}</Text></IconButton></Host>
       </View>
       <MusicText style={{ textAlign: "center", color: colors.onSurfaceVariant }}>Repeat: {music.repeat}</MusicText>
     </View>

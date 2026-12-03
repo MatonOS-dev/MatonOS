@@ -1,6 +1,6 @@
 import {BackHandler, Image, Keyboard, Linking, PanResponder, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View} from 'react-native';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {Button, FilledTonalButton, IconButton, Text as MaterialText, useMaterialColors} from '@expo/ui/jetpack-compose';
+import {Button, FilledTonalButton, Host, IconButton, Text as MaterialText, useMaterialColors} from '@expo/ui/jetpack-compose';
 import {Capture, type CaptureWindow} from '../modules/matonos-capture/src';
 
 type Mode = 'full' | 'window' | 'region';
@@ -192,14 +192,14 @@ export default function ScreenshotScreen() {
   const fitted = fitImage(imageSize, viewport);
   const busyLabel = busy ? 'Working…' : '';
 
-  const delayButtons = delays.map(value => <FilledTonalButton key={value} onClick={() => setDelay(value)} colors={{containerColor: delay === value ? colors.primary : colors.secondaryContainer, contentColor: delay === value ? colors.onPrimary : colors.onSecondaryContainer}}><MaterialText>{value === 0 ? 'Off' : `${value / 1000} s`}</MaterialText></FilledTonalButton>);
-  const visibleWindowRows = windowList.map(item => <Button key={`${item.taskId}-${item.packageName}`} onClick={() => void capture('window', item)} colors={{containerColor: colors.surfaceContainer, contentColor: colors.onSurface}}><MaterialText>{item.title} · {item.packageName} ›</MaterialText></Button>);
+  const delayButtons = delays.map(value => <Host key={value} matchContents><FilledTonalButton onClick={() => setDelay(value)} colors={{containerColor: delay === value ? colors.primary : colors.secondaryContainer, contentColor: delay === value ? colors.onPrimary : colors.onSecondaryContainer}}><MaterialText>{value === 0 ? 'Off' : `${value / 1000} s`}</MaterialText></FilledTonalButton></Host>);
+  const visibleWindowRows = windowList.map(item => <Host key={`${item.taskId}-${item.packageName}`} matchContents><Button onClick={() => void capture('window', item)} colors={{containerColor: colors.surfaceContainer, contentColor: colors.onSurface}}><MaterialText>{item.title} · {item.packageName} ›</MaterialText></Button></Host>);
 
   return <SafeAreaView style={[styles.safe, {backgroundColor: colors.background}]}>
     <TextInput ref={viewInput} style={styles.keySink} autoFocus showSoftInputOnFocus={false} onKeyPress={event => handleKey(event.nativeEvent.key)} onSubmitEditing={() => void confirmRegionRef.current()} />
     <View style={styles.header}>
       <View><Text style={styles.eyebrow}>MATONOS</Text><Text style={styles.title}>Screenshot</Text></View>
-      {image && <IconButton onClick={() => { setImage(null); setSelection(null); setMessage(''); }} colors={{containerColor: colors.surfaceContainerHigh, contentColor: colors.onSurface}}><MaterialText>×</MaterialText></IconButton>}
+      {image && <Host matchContents><IconButton onClick={() => { setImage(null); setSelection(null); setMessage(''); }} colors={{containerColor: colors.surfaceContainerHigh, contentColor: colors.onSurface}}><MaterialText>×</MaterialText></IconButton></Host>}
     </View>
 
     {image ? <View style={styles.result}>
@@ -258,12 +258,12 @@ function fitImage(image: ImageSize, viewport: {width: number; height: number}) {
 
 function Action({label, icon, onPress, primary = false}: {label: string; icon: string; onPress: () => void; primary?: boolean}) {
   const colors = useMaterialColors();
-  return <FilledTonalButton onClick={onPress} colors={{containerColor: primary ? colors.primary : colors.secondaryContainer, contentColor: primary ? colors.onPrimary : colors.onSecondaryContainer}}><MaterialText>{icon} {label}</MaterialText></FilledTonalButton>;
+  return <Host matchContents><FilledTonalButton onClick={onPress} colors={{containerColor: primary ? colors.primary : colors.secondaryContainer, contentColor: primary ? colors.onPrimary : colors.onSecondaryContainer}}><MaterialText>{icon} {label}</MaterialText></FilledTonalButton></Host>;
 }
 
 function ModeButton({icon, title, detail, onPress}: {icon: string; title: string; detail: string; onPress: () => void}) {
   const colors = useMaterialColors();
-  return <Button onClick={onPress} colors={{containerColor: colors.surfaceContainer, contentColor: colors.onSurface}}><MaterialText>{icon}  {title} — {detail}  ›</MaterialText></Button>;
+  return <Host matchContents><Button onClick={onPress} colors={{containerColor: colors.surfaceContainer, contentColor: colors.onSurface}}><MaterialText>{icon}  {title} — {detail}  ›</MaterialText></Button></Host>;
 }
 
 const styles = StyleSheet.create({
