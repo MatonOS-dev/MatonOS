@@ -955,3 +955,8 @@ in server keys-old → sync to host ~/.config/matonos-keys after build.
 - 01:45 plan item 10 (default apps): luna job `default-apps` (out/pc-logs/agents/default-apps.md):
   intent filters for calendar/contacts/clock/music (had none) + product preferred-apps XML.
   Then: review → build-205 (also carries the denial fixes) → VM check.
+- 02:45 luna 546f9c6c: app categories for calendar/contacts/music, music plays incoming audio URIs,
+  preferred-apps XML (notes text/pdf, archives, music audio). Skipped: calendar/contact VIEW/INSERT and
+  clock SET_ALARM (apps don't consume those intents yet — follow-up). 3364802f fixes the XML to AOSP's
+  PreferredComponent format (item name=component, match=600000, set=1). build-205 (3364802f) started.
+  VM check: `pm dump-preferred` / `cmd package query-activities` for text/plain, audio/mpeg, zip.
