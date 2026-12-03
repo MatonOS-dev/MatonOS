@@ -967,3 +967,7 @@ in server keys-old → sync to host ~/.config/matonos-keys after build.
   before this; build-207 started. Note: preferred-apps XML is applied only on first boot of a user —
   the VM test must use a fresh live image (it is). New harmless denial: bridge find IChannel/screenshot
   (bridge channelFor() probe of an unregistered target; caller not found yet, low prio).
+- 06:40 build-207 on VM: zip/audio/markdown OK, text/plain + PDF still chooser. Cause: AOSP ignores
+  <set> in preferred-apps and builds the set by querying the filter at first boot; type-only query
+  ≠ content:// query → "Result set changed, dropping". Fix: content+file schemes in filters.
+  build-208 started. F-Droid repo design note: docs/FDROID-REPO.md (0af7cb27).
