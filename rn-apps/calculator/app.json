@@ -13,7 +13,11 @@
         "android.permission.ACCESS_LOCAL_NETWORK",
         "android.permission.INTERNET",
         "android.permission.SYSTEM_ALERT_WINDOW"
-      ]
+      ],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon-foreground.png",
+        "backgroundColor": "#FFFFFF"
+      }
     },
     "plugins": [
       "expo-splash-screen",
@@ -22,6 +26,7 @@
     "experiments": {
       "autolinkingModuleResolution": true
     },
-    "scheme": "matonos-calculator"
+    "scheme": "matonos-calculator",
+    "icon": "./assets/icon.png"
   }
 }
