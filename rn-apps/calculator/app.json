@@ -6,9 +6,22 @@
     "orientation": "default",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
-    "android": { "package": "org.matonos.calculator", "versionCode": 1 },
-    "plugins": ["expo-splash-screen", "expo-router"],
-    "experiments": { "autolinkingModuleResolution": true },
+    "android": {
+      "package": "org.matonos.calculator",
+      "versionCode": 1,
+      "blockedPermissions": [
+        "android.permission.ACCESS_LOCAL_NETWORK",
+        "android.permission.INTERNET",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
+    },
+    "plugins": [
+      "expo-splash-screen",
+      "expo-router"
+    ],
+    "experiments": {
+      "autolinkingModuleResolution": true
+    },
     "scheme": "matonos-calculator"
   }
 }

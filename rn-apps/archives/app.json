@@ -1,18 +1,76 @@
 {
   "expo": {
-    "name": "Archives", "slug": "matonos-archives", "version": "1.0.0", "orientation": "default",
-    "userInterfaceStyle": "automatic", "newArchEnabled": true,
-    "android": { "package": "org.matonos.archives", "versionCode": 1, "intentFilters": [{
-      "action": "VIEW", "category": ["DEFAULT", "BROWSABLE"], "data": [
-        {"mimeType":"application/zip"}, {"mimeType":"application/x-zip-compressed"},
-        {"mimeType":"application/x-tar"}, {"mimeType":"application/gzip"}, {"mimeType":"application/x-gzip"},
-        {"mimeType":"application/x-bzip2"}, {"mimeType":"application/x-xz"}, {"mimeType":"application/x-7z-compressed"},
-        {"scheme":"file", "pathPattern":".*\\.(zip|tar|tgz|gz|bz2|xz|7z)"},
-        {"scheme":"content", "pathPattern":".*\\.(zip|tar|tgz|gz|bz2|xz|7z)"}
+    "name": "Archives",
+    "slug": "matonos-archives",
+    "version": "1.0.0",
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "android": {
+      "package": "org.matonos.archives",
+      "versionCode": 1,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "category": [
+            "DEFAULT",
+            "BROWSABLE"
+          ],
+          "data": [
+            {
+              "mimeType": "application/zip"
+            },
+            {
+              "mimeType": "application/x-zip-compressed"
+            },
+            {
+              "mimeType": "application/x-tar"
+            },
+            {
+              "mimeType": "application/gzip"
+            },
+            {
+              "mimeType": "application/x-gzip"
+            },
+            {
+              "mimeType": "application/x-bzip2"
+            },
+            {
+              "mimeType": "application/x-xz"
+            },
+            {
+              "mimeType": "application/x-7z-compressed"
+            },
+            {
+              "scheme": "file",
+              "pathPattern": ".*\\.(zip|tar|tgz|gz|bz2|xz|7z)"
+            },
+            {
+              "scheme": "content",
+              "pathPattern": ".*\\.(zip|tar|tgz|gz|bz2|xz|7z)"
+            }
+          ]
+        }
+      ],
+      "blockedPermissions": [
+        "android.permission.ACCESS_LOCAL_NETWORK",
+        "android.permission.INTERNET",
+        "android.permission.SYSTEM_ALERT_WINDOW"
       ]
-    }]},
-    "plugins": ["./plugins/withArchives", "expo-router", "expo-document-picker", "expo-splash-screen", "expo-status-bar"],
-    "experiments": {"autolinkingModuleResolution": true},
-    "autolinking": {"nativeModulesDir":"./modules"}, "scheme":"matonos-archives"
+    },
+    "plugins": [
+      "./plugins/withArchives",
+      "expo-router",
+      "expo-document-picker",
+      "expo-splash-screen",
+      "expo-status-bar"
+    ],
+    "experiments": {
+      "autolinkingModuleResolution": true
+    },
+    "autolinking": {
+      "nativeModulesDir": "./modules"
+    },
+    "scheme": "matonos-archives"
   }
 }

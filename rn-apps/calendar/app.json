@@ -9,10 +9,23 @@
     "android": {
       "package": "org.matonos.calendar",
       "versionCode": 1,
-      "intentFilters": [{ "action": "MAIN", "category": ["LAUNCHER", "APP_CALENDAR"] }],
+      "intentFilters": [
+        {
+          "action": "MAIN",
+          "category": [
+            "LAUNCHER",
+            "APP_CALENDAR"
+          ]
+        }
+      ],
       "permissions": [
         "android.permission.READ_CALENDAR",
         "android.permission.WRITE_CALENDAR"
+      ],
+      "blockedPermissions": [
+        "android.permission.ACCESS_LOCAL_NETWORK",
+        "android.permission.INTERNET",
+        "android.permission.SYSTEM_ALERT_WINDOW"
       ]
     },
     "experiments": {

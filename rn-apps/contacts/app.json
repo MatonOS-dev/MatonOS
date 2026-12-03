@@ -9,10 +9,23 @@
     "android": {
       "package": "org.matonos.contacts",
       "versionCode": 1,
-      "intentFilters": [{ "action": "MAIN", "category": ["LAUNCHER", "APP_CONTACTS"] }],
+      "intentFilters": [
+        {
+          "action": "MAIN",
+          "category": [
+            "LAUNCHER",
+            "APP_CONTACTS"
+          ]
+        }
+      ],
       "permissions": [
         "android.permission.READ_CONTACTS",
         "android.permission.WRITE_CONTACTS"
+      ],
+      "blockedPermissions": [
+        "android.permission.ACCESS_LOCAL_NETWORK",
+        "android.permission.INTERNET",
+        "android.permission.SYSTEM_ALERT_WINDOW"
       ]
     },
     "plugins": [

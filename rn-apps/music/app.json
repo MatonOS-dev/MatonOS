@@ -10,21 +10,59 @@
       "package": "org.matonos.music",
       "versionCode": 1,
       "intentFilters": [
-        { "action": "MAIN", "category": ["LAUNCHER", "APP_MUSIC"] },
-        { "action": "VIEW", "category": ["DEFAULT", "BROWSABLE"], "data": [
-          { "mimeType": "audio/*", "scheme": "content" },
-          { "mimeType": "audio/*", "scheme": "file" }
-        ] }
+        {
+          "action": "MAIN",
+          "category": [
+            "LAUNCHER",
+            "APP_MUSIC"
+          ]
+        },
+        {
+          "action": "VIEW",
+          "category": [
+            "DEFAULT",
+            "BROWSABLE"
+          ],
+          "data": [
+            {
+              "mimeType": "audio/*",
+              "scheme": "content"
+            },
+            {
+              "mimeType": "audio/*",
+              "scheme": "file"
+            }
+          ]
+        }
+      ],
+      "blockedPermissions": [
+        "android.permission.ACCESS_LOCAL_NETWORK",
+        "android.permission.INTERNET",
+        "android.permission.SYSTEM_ALERT_WINDOW"
       ]
     },
     "plugins": [
-      ["expo-audio", { "enableBackgroundPlayback": true }],
-      ["expo-media-library", { "granularPermissions": ["audio"] }],
+      [
+        "expo-audio",
+        {
+          "enableBackgroundPlayback": true
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "granularPermissions": [
+            "audio"
+          ]
+        }
+      ],
       "expo-splash-screen",
       "expo-router",
       "expo-status-bar"
     ],
-    "experiments": { "autolinkingModuleResolution": true },
+    "experiments": {
+      "autolinkingModuleResolution": true
+    },
     "scheme": "matonos-music"
   }
 }

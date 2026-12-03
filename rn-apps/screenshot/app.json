@@ -10,10 +10,24 @@
     "android": {
       "package": "org.matonos.screenshot",
       "versionCode": 1,
-      "permissions": ["org.matonos.permission.SYSTEM_BRIDGE"]
+      "permissions": [
+        "org.matonos.permission.SYSTEM_BRIDGE"
+      ],
+      "blockedPermissions": [
+        "android.permission.ACCESS_LOCAL_NETWORK",
+        "android.permission.INTERNET",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
     },
-    "plugins": ["expo-router", "./plugins/withScreenshot"],
-    "experiments": { "autolinkingModuleResolution": true },
-    "autolinking": { "nativeModulesDir": "./modules" }
+    "plugins": [
+      "expo-router",
+      "./plugins/withScreenshot"
+    ],
+    "experiments": {
+      "autolinkingModuleResolution": true
+    },
+    "autolinking": {
+      "nativeModulesDir": "./modules"
+    }
   }
 }

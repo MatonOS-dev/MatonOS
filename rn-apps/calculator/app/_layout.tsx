@@ -1,2 +1,5 @@
-import App from '../src/App';
-export default function RootLayout() { return <App />; }
+import { Slot } from "expo-router";
+
+export default function RootLayout(): React.JSX.Element {
+  return <Slot />;
+}

@@ -10,16 +10,112 @@
       "package": "org.matonos.notes",
       "versionCode": 1,
       "intentFilters": [
-        { "action": "VIEW", "category": ["DEFAULT", "BROWSABLE"], "data": [{ "mimeType": "text/*" }] },
-        { "action": "VIEW", "category": ["DEFAULT", "BROWSABLE"], "data": [{ "mimeType": "application/json" }, { "mimeType": "application/xml" }, { "mimeType": "application/x-sh" }] },
-        { "action": "EDIT", "category": ["DEFAULT", "BROWSABLE"], "data": [{ "mimeType": "text/*" }] },
-        { "action": "VIEW", "category": ["DEFAULT", "BROWSABLE"], "data": [{ "mimeType": "application/pdf" }] },
-        { "action": "EDIT", "category": ["DEFAULT", "BROWSABLE"], "data": [{ "mimeType": "text/plain" }, { "mimeType": "text/markdown" }, { "mimeType": "text/csv" }, { "mimeType": "application/json" }, { "mimeType": "application/xml" }, { "mimeType": "text/xml" }, { "mimeType": "application/x-sh" }, { "mimeType": "text/x-log" }] }
+        {
+          "action": "VIEW",
+          "category": [
+            "DEFAULT",
+            "BROWSABLE"
+          ],
+          "data": [
+            {
+              "mimeType": "text/*"
+            }
+          ]
+        },
+        {
+          "action": "VIEW",
+          "category": [
+            "DEFAULT",
+            "BROWSABLE"
+          ],
+          "data": [
+            {
+              "mimeType": "application/json"
+            },
+            {
+              "mimeType": "application/xml"
+            },
+            {
+              "mimeType": "application/x-sh"
+            }
+          ]
+        },
+        {
+          "action": "EDIT",
+          "category": [
+            "DEFAULT",
+            "BROWSABLE"
+          ],
+          "data": [
+            {
+              "mimeType": "text/*"
+            }
+          ]
+        },
+        {
+          "action": "VIEW",
+          "category": [
+            "DEFAULT",
+            "BROWSABLE"
+          ],
+          "data": [
+            {
+              "mimeType": "application/pdf"
+            }
+          ]
+        },
+        {
+          "action": "EDIT",
+          "category": [
+            "DEFAULT",
+            "BROWSABLE"
+          ],
+          "data": [
+            {
+              "mimeType": "text/plain"
+            },
+            {
+              "mimeType": "text/markdown"
+            },
+            {
+              "mimeType": "text/csv"
+            },
+            {
+              "mimeType": "application/json"
+            },
+            {
+              "mimeType": "application/xml"
+            },
+            {
+              "mimeType": "text/xml"
+            },
+            {
+              "mimeType": "application/x-sh"
+            },
+            {
+              "mimeType": "text/x-log"
+            }
+          ]
+        }
+      ],
+      "blockedPermissions": [
+        "android.permission.ACCESS_LOCAL_NETWORK",
+        "android.permission.INTERNET",
+        "android.permission.SYSTEM_ALERT_WINDOW"
       ]
     },
-    "plugins": ["expo-splash-screen", "expo-router", "expo-status-bar", "expo-document-picker"],
-    "experiments": { "autolinkingModuleResolution": true },
+    "plugins": [
+      "expo-splash-screen",
+      "expo-router",
+      "expo-status-bar",
+      "expo-document-picker"
+    ],
+    "experiments": {
+      "autolinkingModuleResolution": true
+    },
     "scheme": "matonos-notes",
-    "autolinking": { "nativeModulesDir": "./modules" }
+    "autolinking": {
+      "nativeModulesDir": "./modules"
+    }
   }
 }
