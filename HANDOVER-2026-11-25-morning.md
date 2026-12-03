@@ -971,3 +971,7 @@ in server keys-old → sync to host ~/.config/matonos-keys after build.
   <set> in preferred-apps and builds the set by querying the filter at first boot; type-only query
   ≠ content:// query → "Result set changed, dropping". Fix: content+file schemes in filters.
   build-208 started. F-Droid repo design note: docs/FDROID-REPO.md (0af7cb27).
+- 07:10 build-208 on VM: PDF, zip, audio, markdown → our apps (content + file). text/plain content://
+  still chooser: no preferred entry stored for text/* (boot logs rotated, cause unconfirmed).
+  Switched to text/plain; build-209 started. VM: secondary user limit reached, so defaults can only
+  be replayed on a fresh image.
