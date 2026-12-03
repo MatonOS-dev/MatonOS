@@ -277,12 +277,12 @@ export default function App(): React.JSX.Element {
   const query = search.trim().toLocaleLowerCase();
   const visibleNotes = notes.filter((note) => `${note.title}\n${note.body}`.toLocaleLowerCase().includes(query));
   const filteredRecents = recents.filter((recent) => recent.name.toLocaleLowerCase().includes(query));
-  const recentRows = filteredRecents.map((file) => fileButton(file));
   const preview = (body: string) => body.split("\n").find((line) => line.trim().length > 0)?.trim() ?? "No additional text";
   const fileButton = (item: RecentFile) => <Pressable key={item.uri} onPress={() => { if (item.kind === "pdf") void openPdf(item.uri); else void openText(item.uri); }} style={{ backgroundColor: colors.surface, marginHorizontal: 16, marginBottom: 8, borderRadius: 16, padding: 16 }}>
     <Text numberOfLines={1} style={{ color: colors.text, fontSize: 16, fontWeight: "600" }}>{item.kind === "pdf" ? "PDF  ·  " : "FILE  ·  "}{item.name}</Text>
     <Text style={{ color: colors.muted, marginTop: 5, fontSize: 12 }}>Opened {relativeDate(item.openedAt)}</Text>
   </Pressable>;
+  const recentRows = filteredRecents.map((file) => fileButton(file));
   const header = <View style={{ paddingHorizontal: 22, paddingTop: 18, paddingBottom: 14 }}>
     <Text style={{ color: colors.text, fontSize: 34, fontWeight: "700", letterSpacing: -0.5 }}>Notes</Text>
     <Text style={{ color: colors.muted, fontSize: 14, marginTop: 5 }}>Notes, text files, and PDFs on this device</Text>
