@@ -10,7 +10,7 @@ import {
   TextInput,
   View,
 } from "react-native";
-import * as Calendar from "expo-calendar";
+import * as Calendar from "expo-calendar/legacy";
 import {
   DateTimePicker,
   Host,
