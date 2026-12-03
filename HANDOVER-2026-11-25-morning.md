@@ -980,3 +980,6 @@ in server keys-old → sync to host ~/.config/matonos-keys after build.
   Follow-ups: calendar/contact VIEW/INSERT + clock SET_ALARM need in-app handling first.
   Next: item 11 F-Droid repo (docs/FDROID-REPO.md) — needs user OK for the new repo signing key
   and first publish to maton.hanro50.net.za.
+- 08:15 item 11 waits for user OK (repo key + publish). Next queue item: Calendar native date/time
+  pickers via @expo/ui DatePicker — luna job calendar-picker (out/pc-logs/agents/calendar-picker.md).
+  After that: Screenshot → @expo/ui.
