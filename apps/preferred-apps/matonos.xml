@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <preferred-activities>
-    <item name="text">
+    <item name="org.matonos.notes/.MainActivity" match="600000" always="true" set="1">
         <set name="org.matonos.notes/.MainActivity" />
         <filter>
             <action name="android.intent.action.VIEW" />
@@ -8,7 +8,7 @@
             <type name="text/*" />
         </filter>
     </item>
-    <item name="pdf">
+    <item name="org.matonos.notes/.MainActivity" match="600000" always="true" set="1">
         <set name="org.matonos.notes/.MainActivity" />
         <filter>
             <action name="android.intent.action.VIEW" />
@@ -16,7 +16,7 @@
             <type name="application/pdf" />
         </filter>
     </item>
-    <item name="archives">
+    <item name="org.matonos.archives/.MainActivity" match="600000" always="true" set="1">
         <set name="org.matonos.archives/.MainActivity" />
         <filter>
             <action name="android.intent.action.VIEW" />
@@ -31,7 +31,7 @@
             <type name="application/x-7z-compressed" />
         </filter>
     </item>
-    <item name="audio">
+    <item name="org.matonos.music/.MainActivity" match="600000" always="true" set="1">
         <set name="org.matonos.music/.MainActivity" />
         <filter>
             <action name="android.intent.action.VIEW" />
