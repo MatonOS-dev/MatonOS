@@ -975,3 +975,8 @@ in server keys-old → sync to host ~/.config/matonos-keys after build.
   still chooser: no preferred entry stored for text/* (boot logs rotated, cause unconfirmed).
   Switched to text/plain; build-209 started. VM: secondary user limit reached, so defaults can only
   be replayed on a fresh image.
+- 08:00 build-209 VERIFIED on VM: text/plain, markdown, PDF → Notes; zip → Archives; audio → Music
+  (content:// and file://); no dropped/unset preferred logs. Plan item 10 (default apps) DONE.
+  Follow-ups: calendar/contact VIEW/INSERT + clock SET_ALARM need in-app handling first.
+  Next: item 11 F-Droid repo (docs/FDROID-REPO.md) — needs user OK for the new repo signing key
+  and first publish to maton.hanro50.net.za.
