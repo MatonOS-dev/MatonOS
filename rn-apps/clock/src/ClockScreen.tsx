@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { AlertDialog, Column, Row, Text, FilledTonalButton, OutlinedButton, TextButton, ListItem, Switch, TextField, useMaterialColors, useNativeState } from "@expo/ui/jetpack-compose";
+import { AlertDialog, Column, Row, Text, FilledTonalButton, OutlinedButton, TextButton, ListItem, Switch, TextField, DateTimePicker, FilterChip, useMaterialColors, useNativeState } from "@expo/ui/jetpack-compose";
 import { clickable, fillMaxSize, fillMaxWidth, paddingAll, verticalScroll, width } from "@expo/ui/jetpack-compose/modifiers";
 import { PermissionsAndroid, useWindowDimensions } from "react-native";
 import Alarm, { type AlarmRecord } from "@matonos/clock-native";
@@ -9,6 +9,7 @@ type City = { name: string; zone: string };
 type PendingAction = { title: string; message: string; confirm: () => void };
 const TABS: Tab[] = ["Alarms", "World clock", "Timer", "Stopwatch"];
 const WEEK = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const REPEAT_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 export default function ClockScreen() {
   const colors = useMaterialColors();
@@ -19,9 +20,9 @@ export default function ClockScreen() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [cities, setCities] = useState<City[]>([{ name: "London", zone: "Europe/London" }, { name: "Tokyo", zone: "Asia/Tokyo" }]);
   const [cityText, setCityText] = useState("");
-  const [timeText, setTimeText] = useState("07:00");
+  const [alarmTime, setAlarmTime] = useState(new Date(2000, 0, 1, 7, 0));
   const [labelText, setLabelText] = useState("Alarm");
-  const [daysText, setDaysText] = useState("");
+  const [selectedDays, setSelectedDays] = useState<string[]>([]);
   const [timerText, setTimerText] = useState("00:05:00");
   const [timerLabel, setTimerLabel] = useState("Timer");
   const [timerEnd, setTimerEnd] = useState<number | null>(null);
@@ -38,20 +39,18 @@ export default function ClockScreen() {
   useEffect(() => { if (timerEnd === null) return undefined; const t = setInterval(() => { if (Date.now() >= timerEnd) setTimerEnd(null); }, 500); return () => clearInterval(t); }, [timerEnd]);
 
   const formattedElapsed = formatDuration(elapsed);
+  const repeatChips = REPEAT_DAYS.map((day) => <FilterChip key={day} selected={selectedDays.includes(day)} onClick={() => setSelectedDays(selectedDays.includes(day) ? selectedDays.filter((selected) => selected !== day) : [...selectedDays, day])}><FilterChip.Label><Text>{day}</Text></FilterChip.Label></FilterChip>);
+  const timerParts = timerText.split(":").map(Number);
+  const timerSeconds = timerParts.length === 3 && timerParts.every(Number.isFinite) ? timerParts[0] * 3600 + timerParts[1] * 60 + timerParts[2] : 300;
+  const timerDurationControls = <Row verticalAlignment="center" horizontalArrangement="start"><OutlinedButton onClick={() => setTimerText(formatDuration(Math.max(1, timerSeconds - 60) * 1000))}><Text>− 1 min</Text></OutlinedButton><Text style={{ typography: "titleLarge", fontFamily: "monospace" }}>{formatDuration(timerSeconds * 1000)}</Text><OutlinedButton onClick={() => setTimerText(formatDuration((timerSeconds + 60) * 1000))}><Text>+ 1 min</Text></OutlinedButton></Row>;
   const worldTimes = useMemo(() => cities.map((city) => ({ ...city, time: new Intl.DateTimeFormat(undefined, { timeZone: city.zone, hour: "numeric", minute: "2-digit", second: "2-digit" }).format(now), offset: new Intl.DateTimeFormat("en", { timeZone: city.zone, timeZoneName: "shortOffset" }).formatToParts(now).find((part) => part.type === "timeZoneName")?.value ?? "" })), [cities, now]);
 
   async function addAlarm() {
-    const match = /^(\d{1,2}):(\d{2})$/.exec(timeText.trim());
-    if (!match) { console.error(`Invalid alarm time: ${timeText}`); return; }
-    const hour = Number(match[1]); const minute = Number(match[2]);
-    if (hour > 23 || minute > 59) { console.error(`Out of range alarm time: ${timeText}`); return; }
-    const dayNames = daysText.trim() ? daysText.split(",").map((day) => day.trim().toLowerCase()) : [];
-    const invalidDays = dayNames.filter((day) => !WEEK.some((valid) => valid.toLowerCase() === day));
-    if (invalidDays.length > 0) { console.error(`Invalid repeat days: ${invalidDays.join(", ")}`); return; }
-    const days = dayNames.map((day) => WEEK.findIndex((valid) => valid.toLowerCase() === day));
+    const hour = alarmTime.getHours(); const minute = alarmTime.getMinutes();
+    const days = selectedDays.map((day) => WEEK.indexOf(day));
     const record: AlarmRecord = { id: editingId ?? `${Date.now()}`, hour, minute, days, label: labelText.trim() || "Alarm", enabled: editingId ? (alarms.find((alarm) => alarm.id === editingId)?.enabled ?? true) : true };
     const updated = editingId ? alarms.map((alarm) => alarm.id === editingId ? record : alarm) : [...alarms, record];
-    setAlarms(updated); setEditingId(null); setTimeText("07:00"); setLabelText("Alarm"); setDaysText("");
+    setAlarms(updated); setEditingId(null); setAlarmTime(new Date(2000, 0, 1, 7, 0)); setLabelText("Alarm"); setSelectedDays([]);
     try { await Alarm.saveAlarms(updated); } catch (error) { console.error("Failed saving/scheduling alarm", error); }
   }
   async function updateAlarms(updated: AlarmRecord[]) { setAlarms(updated); try { await Alarm.saveAlarms(updated); } catch (error) { console.error("Failed updating alarms", error); } }
@@ -71,7 +70,7 @@ export default function ClockScreen() {
   }
   function ask(title: string, message: string, confirm: () => void) { setPendingAction({ title, message, confirm }); }
   function editAlarm(alarm: AlarmRecord) {
-    setEditingId(alarm.id); setTimeText(`${String(alarm.hour).padStart(2, "0")}:${String(alarm.minute).padStart(2, "0")}`); setLabelText(alarm.label); setDaysText(alarm.days.map((day) => WEEK[day]).join(","));
+    setEditingId(alarm.id); setAlarmTime(new Date(2000, 0, 1, alarm.hour, alarm.minute)); setLabelText(alarm.label); setSelectedDays(alarm.days.map((day) => WEEK[day]));
   }
   function textField(value: string, onChange: (value: string) => void, placeholder: string, fieldWidth: number, fieldKey = placeholder) {
     return <ClockInput key={`${fieldKey}:${editingId ?? "new"}`} value={value} onChange={onChange} placeholder={placeholder} fieldWidth={fieldWidth} />;
@@ -97,8 +96,8 @@ export default function ClockScreen() {
     content = <>
       <Column modifiers={[fillMaxWidth(), paddingAll(20)]} verticalArrangement={{ spacedBy: 16 }}>
         <Text style={{ typography: "titleLarge" }}>{editingId ? "Edit alarm" : "New alarm"}</Text>
-        {narrow ? <Column verticalArrangement={{ spacedBy: 12 }}><Column verticalArrangement={{ spacedBy: 4 }}><Text style={{ typography: "labelMedium" }} color={colors.onSurfaceVariant}>TIME</Text>{textField(timeText, setTimeText, "HH:MM", 112)}</Column><Column verticalArrangement={{ spacedBy: 4 }}><Text style={{ typography: "labelMedium" }} color={colors.onSurfaceVariant}>LABEL</Text>{textField(labelText, setLabelText, "Alarm name", 220)}</Column><Column verticalArrangement={{ spacedBy: 4 }}><Text style={{ typography: "labelMedium" }} color={colors.onSurfaceVariant}>REPEAT</Text>{textField(daysText, setDaysText, "Mon,Wed,Fri", 220)}</Column></Column> : <Row verticalAlignment="center" horizontalArrangement="start"><Column verticalArrangement={{ spacedBy: 4 }}><Text style={{ typography: "labelMedium" }} color={colors.onSurfaceVariant}>TIME</Text>{textField(timeText, setTimeText, "HH:MM", 112)}</Column><Column verticalArrangement={{ spacedBy: 4 }}><Text style={{ typography: "labelMedium" }} color={colors.onSurfaceVariant}>LABEL</Text>{textField(labelText, setLabelText, "Alarm name", 180)}</Column><Column verticalArrangement={{ spacedBy: 4 }}><Text style={{ typography: "labelMedium" }} color={colors.onSurfaceVariant}>REPEAT</Text>{textField(daysText, setDaysText, "Mon,Wed,Fri", 150)}</Column></Row>}
-        <Row verticalAlignment="center" horizontalArrangement="start"><FilledTonalButton onClick={() => void addAlarm()}><Text style={{ typography: "labelLarge" }}>{editingId ? "Save changes" : "Add alarm"}</Text></FilledTonalButton>{editingId ? <TextButton onClick={() => { setEditingId(null); setTimeText("07:00"); setLabelText("Alarm"); setDaysText(""); }}><Text style={{ typography: "labelLarge" }}>Cancel</Text></TextButton> : null}</Row>
+        {narrow ? <Column verticalArrangement={{ spacedBy: 12 }}><Column verticalArrangement={{ spacedBy: 4 }}><Text style={{ typography: "labelMedium" }} color={colors.onSurfaceVariant}>TIME</Text><DateTimePicker key={`alarm-time:${editingId ?? "new"}`} initialDate={alarmTime.toISOString()} displayedComponents="hourAndMinute" variant="picker" is24Hour onDateSelected={setAlarmTime} color={colors.primary} /></Column><Column verticalArrangement={{ spacedBy: 4 }}><Text style={{ typography: "labelMedium" }} color={colors.onSurfaceVariant}>LABEL</Text>{textField(labelText, setLabelText, "Alarm name", 220)}</Column><Column verticalArrangement={{ spacedBy: 4 }}><Text style={{ typography: "labelMedium" }} color={colors.onSurfaceVariant}>REPEAT</Text><Row verticalAlignment="center" horizontalArrangement="start">{repeatChips}</Row></Column></Column> : <Row verticalAlignment="center" horizontalArrangement="start"><Column verticalArrangement={{ spacedBy: 4 }}><Text style={{ typography: "labelMedium" }} color={colors.onSurfaceVariant}>TIME</Text><DateTimePicker key={`alarm-time:${editingId ?? "new"}`} initialDate={alarmTime.toISOString()} displayedComponents="hourAndMinute" variant="picker" is24Hour onDateSelected={setAlarmTime} color={colors.primary} /></Column><Column verticalArrangement={{ spacedBy: 4 }}><Text style={{ typography: "labelMedium" }} color={colors.onSurfaceVariant}>LABEL</Text>{textField(labelText, setLabelText, "Alarm name", 180)}</Column><Column verticalArrangement={{ spacedBy: 4 }}><Text style={{ typography: "labelMedium" }} color={colors.onSurfaceVariant}>REPEAT</Text><Row verticalAlignment="center" horizontalArrangement="start">{repeatChips}</Row></Column></Row>}
+        <Row verticalAlignment="center" horizontalArrangement="start"><FilledTonalButton onClick={() => void addAlarm()}><Text style={{ typography: "labelLarge" }}>{editingId ? "Save changes" : "Add alarm"}</Text></FilledTonalButton>{editingId ? <TextButton onClick={() => { setEditingId(null); setAlarmTime(new Date(2000, 0, 1, 7, 0)); setLabelText("Alarm"); setSelectedDays([]); }}><Text style={{ typography: "labelLarge" }}>Cancel</Text></TextButton> : null}</Row>
         <Text style={{ typography: "bodySmall" }} color={colors.onSurfaceVariant}>Repeat days are optional: Sun, Mon, Tue, Wed, Thu, Fri, Sat.</Text>
       </Column>
       <Text style={{ typography: "titleLarge" }}>Your alarms · {alarms.length}</Text>
@@ -120,7 +119,7 @@ export default function ClockScreen() {
     content = <Column modifiers={[fillMaxWidth(), paddingAll(24)]} verticalArrangement={{ spacedBy: 20 }} horizontalAlignment="start">
       <Text style={{ typography: "displayLarge", fontFamily: "monospace" }} color={colors.primary}>{remaining}</Text>
       <Text style={{ typography: "bodyMedium" }} color={colors.onSurfaceVariant}>{timerEnd === null ? "Choose a duration and label, then start the timer." : "Timer running"}</Text>
-      {timerEnd === null ? narrow ? <Column verticalArrangement={{ spacedBy: 12 }}><Column verticalArrangement={{ spacedBy: 4 }}><Text style={{ typography: "labelMedium" }} color={colors.onSurfaceVariant}>DURATION</Text>{textField(timerText, setTimerText, "HH:MM:SS", 140)}</Column><Column verticalArrangement={{ spacedBy: 4 }}><Text style={{ typography: "labelMedium" }} color={colors.onSurfaceVariant}>LABEL</Text>{textField(timerLabel, setTimerLabel, "Timer", 220)}</Column><FilledTonalButton onClick={() => void startTimer()}><Text style={{ typography: "labelLarge" }}>Start timer</Text></FilledTonalButton></Column> : <Row verticalAlignment="center" horizontalArrangement="start"><Column verticalArrangement={{ spacedBy: 4 }}><Text style={{ typography: "labelMedium" }} color={colors.onSurfaceVariant}>DURATION</Text>{textField(timerText, setTimerText, "HH:MM:SS", 140)}</Column><Column verticalArrangement={{ spacedBy: 4 }}><Text style={{ typography: "labelMedium" }} color={colors.onSurfaceVariant}>LABEL</Text>{textField(timerLabel, setTimerLabel, "Timer", 180)}</Column><FilledTonalButton onClick={() => void startTimer()}><Text style={{ typography: "labelLarge" }}>Start timer</Text></FilledTonalButton></Row> : <OutlinedButton onClick={() => ask("Cancel timer?", "The running timer will be cancelled.", () => { setTimerEnd(null); void Alarm.cancelTimer("main").catch((error) => console.error("Failed cancelling timer", error)); })}><Text style={{ typography: "labelLarge" }}>Cancel timer</Text></OutlinedButton>}
+      {timerEnd === null ? narrow ? <Column verticalArrangement={{ spacedBy: 12 }}><Column verticalArrangement={{ spacedBy: 4 }}><Text style={{ typography: "labelMedium" }} color={colors.onSurfaceVariant}>DURATION</Text>{timerDurationControls}</Column><Column verticalArrangement={{ spacedBy: 4 }}><Text style={{ typography: "labelMedium" }} color={colors.onSurfaceVariant}>LABEL</Text>{textField(timerLabel, setTimerLabel, "Timer", 220)}</Column><FilledTonalButton onClick={() => void startTimer()}><Text style={{ typography: "labelLarge" }}>Start timer</Text></FilledTonalButton></Column> : <Row verticalAlignment="center" horizontalArrangement="start"><Column verticalArrangement={{ spacedBy: 4 }}><Text style={{ typography: "labelMedium" }} color={colors.onSurfaceVariant}>DURATION</Text>{timerDurationControls}</Column><Column verticalArrangement={{ spacedBy: 4 }}><Text style={{ typography: "labelMedium" }} color={colors.onSurfaceVariant}>LABEL</Text>{textField(timerLabel, setTimerLabel, "Timer", 180)}</Column><FilledTonalButton onClick={() => void startTimer()}><Text style={{ typography: "labelLarge" }}>Start timer</Text></FilledTonalButton></Row> : <OutlinedButton onClick={() => ask("Cancel timer?", "The running timer will be cancelled.", () => { setTimerEnd(null); void Alarm.cancelTimer("main").catch((error) => console.error("Failed cancelling timer", error)); })}><Text style={{ typography: "labelLarge" }}>Cancel timer</Text></OutlinedButton>}
     </Column>;
   } else {
     title = "Stopwatch";
