@@ -990,3 +990,9 @@ in server keys-old → sync to host ~/.config/matonos-keys after build.
   (after fetching the server tree to origin/wip/audio-apex). Installed on VM: Calendar shows its
   permission screen. Picker UI itself not exercised (needs taps → user).
   Next: luna job screenshot-expo-ui (Screenshot app → @expo/ui Material components).
+- 12-03 evening: build server moved → now 192.168.0.10 (ssh alias updated). build-210 (d4df7d7d)
+  OK in 64 min. VM: ANRs + black screencaps were gtk,gl=on with host monitors DPMS-off (guest
+  fences stall, drmhwc sync_wait ETIME) → relaunched egl-headless (`cmd-headless.txt`), clean.
+  Contacts + Screenshot (@expo/ui) render. Calendar failed "Loading calendars…": expo-calendar 57
+  throws on legacy API from main entry → import `expo-calendar/legacy` (81826638), app-only
+  build installed, month view renders. Next image build carries 81826638.
