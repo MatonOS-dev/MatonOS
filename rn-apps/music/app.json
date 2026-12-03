@@ -42,7 +42,7 @@
       ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon-foreground.png",
-        "backgroundColor": "#5C1560"
+        "backgroundColor": "#130014"
       }
     },
     "plugins": [
