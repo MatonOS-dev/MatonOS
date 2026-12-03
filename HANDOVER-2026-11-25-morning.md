@@ -983,3 +983,10 @@ in server keys-old → sync to host ~/.config/matonos-keys after build.
 - 08:15 item 11 waits for user OK (repo key + publish). Next queue item: Calendar native date/time
   pickers via @expo/ui DatePicker — luna job calendar-picker (out/pc-logs/agents/calendar-picker.md).
   After that: Screenshot → @expo/ui.
+- 09:55 calendar-picker (luna 35666c98) reviewed OK. Found: Calendar + Contacts showed expo-router
+  "Page could not be found" on launch (also on build-209 image APK — no app/index route, layout
+  rendered App directly). Fixed 1f609ff4 (Slot + index.tsx). App-only rebuild on server:
+  `cd /mnt/data/matonos && bash -c 'set -a; . ./server.env; . "$MATON_LOCAL_ENV"; set +a; cd aosp/device/maton/pc_x86_64 && MATON_APPS_ONLY="matonos-calendar matonos-contacts" tools/build-apps.sh'`
+  (after fetching the server tree to origin/wip/audio-apex). Installed on VM: Calendar shows its
+  permission screen. Picker UI itself not exercised (needs taps → user).
+  Next: luna job screenshot-expo-ui (Screenshot app → @expo/ui Material components).
