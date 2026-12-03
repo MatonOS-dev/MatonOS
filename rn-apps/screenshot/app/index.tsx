@@ -1,5 +1,6 @@
-import {BackHandler, Image, Keyboard, Linking, PanResponder, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View} from 'react-native';
+import {BackHandler, Image, Keyboard, Linking, PanResponder, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View} from 'react-native';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {Button, FilledTonalButton, IconButton, Text as MaterialText, useMaterialColors} from '@expo/ui/jetpack-compose';
 import {Capture, type CaptureWindow} from '../modules/matonos-capture/src';
 
 type Mode = 'full' | 'window' | 'region';
@@ -10,6 +11,7 @@ const delays = [0, 3000, 5000, 10000];
 const modeNames: Record<Mode, string> = {full: 'Full screen', window: 'Window', region: 'Region'};
 
 export default function ScreenshotScreen() {
+  const colors = useMaterialColors();
   const [mode, setMode] = useState<Mode>('full');
   const [delay, setDelay] = useState(0);
   const [image, setImage] = useState<string | null>(null);
@@ -190,11 +192,14 @@ export default function ScreenshotScreen() {
   const fitted = fitImage(imageSize, viewport);
   const busyLabel = busy ? 'Working…' : '';
 
-  return <SafeAreaView style={styles.safe}>
+  const delayButtons = delays.map(value => <FilledTonalButton key={value} onClick={() => setDelay(value)} colors={{containerColor: delay === value ? colors.primary : colors.secondaryContainer, contentColor: delay === value ? colors.onPrimary : colors.onSecondaryContainer}}><MaterialText>{value === 0 ? 'Off' : `${value / 1000} s`}</MaterialText></FilledTonalButton>);
+  const visibleWindowRows = windowList.map(item => <Button key={`${item.taskId}-${item.packageName}`} onClick={() => void capture('window', item)} colors={{containerColor: colors.surfaceContainer, contentColor: colors.onSurface}}><MaterialText>{item.title} · {item.packageName} ›</MaterialText></Button>);
+
+  return <SafeAreaView style={[styles.safe, {backgroundColor: colors.background}]}>
     <TextInput ref={viewInput} style={styles.keySink} autoFocus showSoftInputOnFocus={false} onKeyPress={event => handleKey(event.nativeEvent.key)} onSubmitEditing={() => void confirmRegionRef.current()} />
     <View style={styles.header}>
       <View><Text style={styles.eyebrow}>MATONOS</Text><Text style={styles.title}>Screenshot</Text></View>
-      {image && <Pressable accessibilityRole="button" onPress={() => { setImage(null); setSelection(null); setMessage(''); }} style={styles.closeButton}><Text style={styles.closeText}>×</Text></Pressable>}
+      {image && <IconButton onClick={() => { setImage(null); setSelection(null); setMessage(''); }} colors={{containerColor: colors.surfaceContainerHigh, contentColor: colors.onSurface}}><MaterialText>×</MaterialText></IconButton>}
     </View>
 
     {image ? <View style={styles.result}>
@@ -220,11 +225,7 @@ export default function ScreenshotScreen() {
       <Text style={styles.sectionTitle}>Choose a window</Text>
       <Text style={styles.subhead}>Visible windows on this display</Text>
       <ScrollView style={styles.windowList}>
-        {windowList.map(item => <Pressable key={`${item.taskId}-${item.packageName}`} onPress={() => void capture('window', item)} style={({pressed}) => [styles.windowItem, pressed && styles.pressed]}>
-          <View style={styles.windowGlyph}><Text style={styles.windowGlyphText}>▣</Text></View>
-          <View style={styles.windowText}><Text style={styles.windowTitle} numberOfLines={1}>{item.title}</Text><Text style={styles.windowPackage} numberOfLines={1}>{item.packageName}</Text></View>
-          <Text style={styles.chevron}>›</Text>
-        </Pressable>)}
+        {visibleWindowRows}
       </ScrollView>
       {message ? <Text style={styles.message}>{message}</Text> : null}
       <Action label="Back" icon="‹" onPress={() => setChoosingWindow(false)} />
@@ -238,7 +239,7 @@ export default function ScreenshotScreen() {
       </View>
       <Text style={styles.delayLabel}>Capture delay</Text>
       <View style={styles.delayRow}>
-        {delays.map(value => <Pressable key={value} onPress={() => setDelay(value)} style={[styles.delayButton, delay === value && styles.delaySelected]}><Text style={[styles.delayText, delay === value && styles.delayTextSelected]}>{value === 0 ? 'Off' : `${value / 1000} s`}</Text></Pressable>)}
+        {delayButtons}
       </View>
       <Text style={styles.shortcut}>Keyboard: F full screen · W window · R region</Text>
       {message ? <Text style={styles.message}>{message}</Text> : null}
@@ -256,17 +257,13 @@ function fitImage(image: ImageSize, viewport: {width: number; height: number}) {
 }
 
 function Action({label, icon, onPress, primary = false}: {label: string; icon: string; onPress: () => void; primary?: boolean}) {
-  return <Pressable accessibilityRole="button" onPress={onPress} style={({pressed}) => [styles.action, primary && styles.primaryAction, pressed && styles.pressed]}>
-    <Text style={[styles.actionIcon, primary && styles.primaryActionText]}>{icon}</Text><Text style={[styles.actionText, primary && styles.primaryActionText]}>{label}</Text>
-  </Pressable>;
+  const colors = useMaterialColors();
+  return <FilledTonalButton onClick={onPress} colors={{containerColor: primary ? colors.primary : colors.secondaryContainer, contentColor: primary ? colors.onPrimary : colors.onSecondaryContainer}}><MaterialText>{icon} {label}</MaterialText></FilledTonalButton>;
 }
 
 function ModeButton({icon, title, detail, onPress}: {icon: string; title: string; detail: string; onPress: () => void}) {
-  return <Pressable accessibilityRole="button" onPress={onPress} style={({pressed}) => [styles.modeButton, pressed && styles.pressed]}>
-    <View style={styles.modeIcon}><Text style={styles.modeIconText}>{icon}</Text></View>
-    <View style={styles.modeCopy}><Text style={styles.modeTitle}>{title}</Text><Text style={styles.modeDetail}>{detail}</Text></View>
-    <Text style={styles.chevron}>›</Text>
-  </Pressable>;
+  const colors = useMaterialColors();
+  return <Button onClick={onPress} colors={{containerColor: colors.surfaceContainer, contentColor: colors.onSurface}}><MaterialText>{icon}  {title} — {detail}  ›</MaterialText></Button>;
 }
 
 const styles = StyleSheet.create({

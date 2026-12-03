@@ -10,6 +10,7 @@
     "check:release-linkage": "node ../rn-common/scripts/check-release-linkage.mjs"
   },
   "dependencies": {
+    "@expo/ui": "57.0.20",
     "expo": "57.0.25",
     "expo-linking": "~57.0.11",
     "expo-router": "57.0.23",
