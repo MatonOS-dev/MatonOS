@@ -11,7 +11,11 @@ import {
   View,
 } from "react-native";
 import * as Calendar from "expo-calendar";
-import { useMaterialColors } from "@expo/ui/jetpack-compose";
+import {
+  DateTimePicker,
+  Host,
+  useMaterialColors,
+} from "@expo/ui/jetpack-compose";
 type Cal = {
   id: string;
   title: string;
@@ -87,6 +91,11 @@ export default function App() {
   const [settings, setSettings] = useState(false);
   const [editor, setEditor] = useState(false);
   const [draft, setDraft] = useState<Draft>(freshDraft());
+  const [picker, setPicker] = useState<{
+    field: "start" | "end";
+    component: "date" | "hourAndMinute";
+  } | null>(null);
+  const [pickerDate, setPickerDate] = useState<Date>(new Date());
   const load = useCallback(async () => {
     try {
       const result = await Calendar.getCalendarPermissionsAsync();
@@ -160,6 +169,30 @@ export default function App() {
   );
   const changeDraft = (key: keyof Draft, value: string | boolean) =>
     setDraft((d) => ({ ...d, [key]: value }));
+  const openPicker = (
+    field: "start" | "end",
+    component: "date" | "hourAndMinute",
+  ) => {
+    setPickerDate(new Date(draft[field]));
+    setPicker({ field, component });
+  };
+  const confirmPicker = () => {
+    if (!picker) return;
+    const previousStart = new Date(draft.start);
+    const previousEnd = new Date(draft.end);
+    const nextValue = iso(pickerDate);
+    if (picker.field === "start") {
+      const nextEnd = new Date(draft.end);
+      if (nextEnd < pickerDate)
+        nextEnd.setTime(
+          pickerDate.getTime() + previousEnd.getTime() - previousStart.getTime(),
+        );
+      setDraft((d) => ({ ...d, start: nextValue, end: iso(nextEnd) }));
+    } else {
+      setDraft((d) => ({ ...d, end: nextValue }));
+    }
+    setPicker(null);
+  };
   const moveMonth = (offset: number) => {
     const next = new Date(month.getFullYear(), month.getMonth() + offset, 1);
     setMonth(next);
@@ -532,18 +565,50 @@ export default function App() {
               onValueChange={(v) => changeDraft("allDay", v)}
             />
           </View>
-          <Text style={s.section}>Start · local time (YYYY-MM-DDTHH:mm)</Text>
-          <TextInput
-            value={draft.start}
-            onChangeText={(v) => changeDraft("start", v)}
-            style={s.input}
-          />
-          <Text style={s.section}>End · local time (YYYY-MM-DDTHH:mm)</Text>
-          <TextInput
-            value={draft.end}
-            onChangeText={(v) => changeDraft("end", v)}
-            style={s.input}
-          />
+          <Text style={s.section}>Start</Text>
+          <View style={s.settingRow}>
+            <Pressable
+              style={s.input}
+              onPress={() => openPicker("start", "date")}
+            >
+              <Text>{new Date(draft.start).toLocaleDateString()}</Text>
+            </Pressable>
+            {!draft.allDay && (
+              <Pressable
+                style={s.input}
+                onPress={() => openPicker("start", "hourAndMinute")}
+              >
+                <Text>
+                  {new Date(draft.start).toLocaleTimeString([], {
+                    hour: "numeric",
+                    minute: "2-digit",
+                  })}
+                </Text>
+              </Pressable>
+            )}
+          </View>
+          <Text style={s.section}>End</Text>
+          <View style={s.settingRow}>
+            <Pressable
+              style={s.input}
+              onPress={() => openPicker("end", "date")}
+            >
+              <Text>{new Date(draft.end).toLocaleDateString()}</Text>
+            </Pressable>
+            {!draft.allDay && (
+              <Pressable
+                style={s.input}
+                onPress={() => openPicker("end", "hourAndMinute")}
+              >
+                <Text>
+                  {new Date(draft.end).toLocaleTimeString([], {
+                    hour: "numeric",
+                    minute: "2-digit",
+                  })}
+                </Text>
+              </Pressable>
+            )}
+          </View>
           <Text style={s.section}>Calendar</Text>
           {calendarChoices}
           <TextInput
@@ -563,11 +628,40 @@ export default function App() {
           {deleteButton}
         </ScrollView>
       </Modal>
+      <Modal
+        transparent
+        visible={picker !== null}
+        animationType="fade"
+        onRequestClose={() => setPicker(null)}
+      >
+        <View style={[s.pickerBackdrop, { backgroundColor: colors.scrim }]}>
+          <View style={[s.pickerDialog, { backgroundColor: colors.surface }]}>
+            {picker && (
+              <Host style={s.pickerHost}>
+                <DateTimePicker
+                  initialDate={pickerDate.toISOString()}
+                  displayedComponents={picker.component}
+                  variant="picker"
+                  onDateSelected={setPickerDate}
+                  color={colors.primary}
+                />
+              </Host>
+            )}
+            <View style={s.settingRow}>
+              <Pressable onPress={() => setPicker(null)}><Text style={[s.action, { color: colors.primary }]}>Cancel</Text></Pressable>
+              <Pressable onPress={confirmPicker}><Text style={[s.action, { color: colors.primary }]}>Confirm</Text></Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
 
 const s = StyleSheet.create({
+  pickerBackdrop: { flex: 1, justifyContent: "center", padding: 20 },
+  pickerDialog: { borderRadius: 28, padding: 16 },
+  pickerHost: { minHeight: 360 },
   root: { flex: 1, backgroundColor: "#f7f5fb", paddingTop: 24 },
   header: {
     paddingHorizontal: 22,
