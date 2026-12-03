@@ -1,15 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <preferred-activities>
-    <item name="org.matonos.notes/.MainActivity" match="600000" always="true" set="1">
+    <item name="org.matonos.notes/.MainActivity" match="600000" always="true" set="2">
         <set name="org.matonos.notes/.MainActivity" />
+        <set name="com.android.htmlviewer/.HTMLViewerActivity" />
         <filter>
             <action name="android.intent.action.VIEW" />
             <cat name="android.intent.category.DEFAULT" />
             <type name="text/*" />
         </filter>
     </item>
-    <item name="org.matonos.notes/.MainActivity" match="600000" always="true" set="1">
+    <item name="org.matonos.notes/.MainActivity" match="600000" always="true" set="2">
         <set name="org.matonos.notes/.MainActivity" />
+        <set name="org.mozilla.fennec_fdroid/org.mozilla.fenix.IntentReceiverActivity" />
         <filter>
             <action name="android.intent.action.VIEW" />
             <cat name="android.intent.category.DEFAULT" />
