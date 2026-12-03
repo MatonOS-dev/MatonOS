@@ -7,7 +7,7 @@
             <cat name="android.intent.category.DEFAULT" />
             <scheme name="content" />
             <scheme name="file" />
-            <type name="text/*" />
+            <type name="text/plain" />
         </filter>
     </item>
     <item name="org.matonos.notes/.MainActivity" match="600000" always="true" set="1">
