@@ -1,7 +1,7 @@
 import { Host } from "@expo/ui/jetpack-compose";
 import { useColorScheme } from "react-native";
 import { StatusBar } from "expo-status-bar";
-import App from "../src/App";
+import { Slot } from "expo-router";
 
 export default function RootLayout() {
   const colorScheme = useColorScheme() ?? "light";
@@ -13,7 +13,7 @@ export default function RootLayout() {
         colorScheme={colorScheme}
         useViewportSizeMeasurement
       >
-        <App />
+        <Slot />
       </Host>
     </>
   );
