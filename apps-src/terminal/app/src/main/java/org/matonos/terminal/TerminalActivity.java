@@ -43,7 +43,7 @@ import com.termux.view.RemoteTerminalView;
 import org.conscrypt.Conscrypt;
 import java.security.Security;
 
-/** Local-only Wireless debugging pairing and adb shell client. */
+/** Local app-UID shell with an optional local Wireless debugging backend. */
 public final class TerminalActivity extends Activity {
     private static final String TAG = "MatonTerminal";
     private static final String PAIR_SERVICE = "_adb-tls-pairing._tcp.";
@@ -82,20 +82,22 @@ public final class TerminalActivity extends Activity {
         }
         nsd = (NsdManager) getSystemService(NSD_SERVICE);
         fontSize = getSharedPreferences("terminal", MODE_PRIVATE).getFloat("font_size", 14f);
+        startService(new Intent(this, LocalShellBackend.class));
         bindService(new Intent(this, AdbBackendService.class), backendConnection, BIND_AUTO_CREATE);
-        showSetup();
+        openDefaultBackend();
     }
 
     private void showSetup() {
         root = column();
         root.setPadding(18, 14, 18, 8);
         setContentView(root);
-        TextView title = text("Terminal · local ADB shell", 22, true);
+        TextView title = text("Terminal · ADB backend", 22, true);
         root.addView(title);
         TextView help = text("On this device, turn on Developer options → Wireless debugging → Pair device with pairing code. Pairing and shell connections are restricted to this device’s local addresses or 127.0.0.1.", 15, false);
         root.addView(help);
         addButton(root, "Open Developer options", this::openDeveloperOptions);
         addButton(root, "Backends", this::showBackends);
+        addButton(root, "Open Local shell", () -> openExternalBackend(new ComponentName(this, LocalShellBackend.class)));
 
         LinearLayout discoverRow = row();
         addButton(discoverRow, "Discover pairing", () -> discover(PAIR_SERVICE, true));
@@ -262,9 +264,10 @@ public final class TerminalActivity extends Activity {
         addButton(toolbar, "+", () -> changeFont(1));
         addButton(toolbar, "Copy", () -> { if (output != null) output.copyTranscript(); });
         addButton(toolbar, "Paste", () -> { if (output != null) output.pasteClipboard(); });
-        addButton(toolbar, "Setup", this::showSetup);
+        addButton(toolbar, "ADB setup", this::showSetup);
+        addButton(toolbar, "Backends", this::showBackends);
         root.addView(toolbar);
-        status = text("Connected to this device’s Wireless debugging service.", 12, false);
+        status = text("Shell running.", 12, false);
         root.addView(status);
         tabs = row();
         for (int i = 0; i < sessions.size(); i++) {
@@ -403,7 +406,10 @@ public final class TerminalActivity extends Activity {
                     prefs.edit().putString("default_component", defaultComponents.get(which)).apply();
                     Toast.makeText(this, "Default backend: " + defaultLabels.get(which), Toast.LENGTH_SHORT).show();
                 }).show());
-        addButton(root, "Back", this::showSetup);
+        addButton(root, "Back", () -> {
+            if (!sessions.isEmpty()) showTerminal(Math.min(Math.max(selectedSession, 0), sessions.size() - 1));
+            else openDefaultBackend();
+        });
     }
 
     private void showNewBackendMenu() {
@@ -430,9 +436,10 @@ public final class TerminalActivity extends Activity {
 
     private void openDefaultBackend() {
         String selected = getSharedPreferences("terminal", MODE_PRIVATE)
-                .getString("default_component", getPackageName() + "/" + AdbBackendService.class.getName());
+                .getString("default_component", getPackageName() + "/" + LocalShellBackend.class.getName());
         ComponentName component = ComponentName.unflattenFromString(selected);
-        if (component == null || component.getClassName().equals(AdbBackendService.class.getName())) connectFromField();
+        if (component == null) component = new ComponentName(this, LocalShellBackend.class);
+        if (component.getClassName().equals(AdbBackendService.class.getName())) showSetup();
         else openExternalBackend(component);
     }
 
@@ -453,7 +460,10 @@ public final class TerminalActivity extends Activity {
                         runOnUiThread(() -> { sessions.add(session); showTerminal(sessions.size() - 1); });
                     } catch (Exception error) {
                         Log.e(TAG, "Opening plugin backend failed component=" + name, error);
-                        runOnUiThread(() -> Toast.makeText(TerminalActivity.this, "Backend failed: " + error.getMessage(), Toast.LENGTH_LONG).show());
+                        runOnUiThread(() -> showBackendError("Backend failed: " + error.getMessage()));
+                    } catch (LinkageError error) {
+                        Log.e(TAG, "Loading selected backend failed component=" + name, error);
+                        runOnUiThread(() -> showBackendError("Backend could not start: " + error.getMessage()));
                     }
                 });
             }
@@ -463,6 +473,17 @@ public final class TerminalActivity extends Activity {
             Log.e(TAG, "Binding plugin backend failed component=" + component);
             Toast.makeText(this, "Could not start the selected backend.", Toast.LENGTH_LONG).show();
         }
+    }
+
+    private void showBackendError(String message) {
+        root = column();
+        root.setPadding(18, 14, 18, 8);
+        setContentView(root);
+        root.addView(text("Terminal could not open a shell", 22, true));
+        root.addView(text(message, 15, false));
+        addButton(root, "Retry Local shell", () -> openExternalBackend(new ComponentName(this, LocalShellBackend.class)));
+        addButton(root, "Backends", this::showBackends);
+        addButton(root, "ADB setup", this::showSetup);
     }
 
     private LinearLayout column() {
@@ -545,7 +566,7 @@ public final class TerminalActivity extends Activity {
     private void closeSelectedSession() {
         if (selectedSession < 0 || selectedSession >= sessions.size()) return;
         sessions.remove(selectedSession).close();
-        if (sessions.isEmpty()) { selectedSession = -1; showSetup(); }
+        if (sessions.isEmpty()) { selectedSession = -1; openDefaultBackend(); }
         else showTerminal(Math.min(selectedSession, sessions.size() - 1));
     }
 
@@ -555,6 +576,7 @@ public final class TerminalActivity extends Activity {
         catch (IOException e) { Log.e(TAG, "Closing ADB connection failed", e); }
         try { unbindService(backendConnection); }
         catch (Exception e) { Log.e(TAG, "Unbinding ADB backend service failed", e); }
+        stopService(new Intent(this, LocalShellBackend.class));
         io.shutdownNow();
         super.onDestroy();
     }

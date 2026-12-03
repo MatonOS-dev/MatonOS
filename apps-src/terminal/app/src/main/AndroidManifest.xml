@@ -14,6 +14,9 @@
         <service android:name=".AdbBackendService" android:exported="true" android:permission="org.matonos.permission.BIND_TERMINAL_BACKEND">
             <intent-filter><action android:name="org.matonos.terminal.BACKEND" /></intent-filter>
         </service>
+        <service android:name=".LocalShellBackend" android:exported="true" android:permission="org.matonos.permission.BIND_TERMINAL_BACKEND">
+            <intent-filter><action android:name="org.matonos.terminal.BACKEND" /></intent-filter>
+        </service>
         <activity
             android:name=".TerminalActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"

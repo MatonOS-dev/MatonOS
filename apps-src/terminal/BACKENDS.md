@@ -17,7 +17,8 @@ Bytes travel over Binder AIDL for a small, simple contract. Backends should
 send output in modest chunks and avoid Binder's transaction ceiling; a future
 high-throughput backend can version this contract to use file descriptor pipes.
 Preinstalled backends are enabled by default. Newly installed backends remain
-disabled until enabled in Terminal's Backends screen. The bundled ADB backend
-uses the same service contract and is the default. A future Linux container
+disabled until enabled in Terminal's Backends screen. The bundled local shell
+backend is the default and runs as Terminal's own app UID. The bundled ADB backend
+uses the same service contract and remains selectable. A future Linux container
 backend belongs in the subsystem APK and can implement this contract there;
 no subsystem backend is included here.
