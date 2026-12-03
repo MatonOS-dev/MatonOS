@@ -1001,3 +1001,5 @@ in server keys-old → sync to host ~/.config/matonos-keys after build.
 Night plan items 1-10 done; 11 (F-Droid repo) waits for user OK. App fixes from the evening
 (Notes crash/loop/route, Music/Screenshot Compose, Clock UX, Terminal local shell, Calendar,
 Calculator) verified as app updates on VM; build-211 started (dt 0384707d) to carry them in the image.
+- 20:36 build-211 done (52 min, exit 0). Image staged as ~/matonos/vm/live200/live-211.img; VM
+  (build-210 + app updates) left running for the user — swap to live.img + reboot on the user's OK.
