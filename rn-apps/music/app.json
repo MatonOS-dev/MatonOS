@@ -39,7 +39,11 @@
         "android.permission.ACCESS_LOCAL_NETWORK",
         "android.permission.INTERNET",
         "android.permission.SYSTEM_ALERT_WINDOW"
-      ]
+      ],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon-foreground.png",
+        "backgroundColor": "#5C1560"
+      }
     },
     "plugins": [
       [
@@ -63,6 +67,7 @@
     "experiments": {
       "autolinkingModuleResolution": true
     },
-    "scheme": "matonos-music"
+    "scheme": "matonos-music",
+    "icon": "./assets/icon.png"
   }
 }
