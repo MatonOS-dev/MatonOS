@@ -90,12 +90,13 @@ export default function App(): React.JSX.Element {
   useEffect(() => { void Promise.resolve().then(loadNotes); void Promise.resolve().then(loadRecents); }, [loadNotes, loadRecents]);
 
   const recordRecent = useCallback((item: RecentFile) => {
-    try {
-      const next = [item, ...recents.filter((recent) => recent.uri !== item.uri)];
-      setRecents(next);
-      recentsFile.write(JSON.stringify(next));
-    } catch (cause) { showError("Could not update recent files", cause); }
-  }, [recents, recentsFile, showError]);
+    setRecents((current) => {
+      const next = [item, ...current.filter((recent) => recent.uri !== item.uri)];
+      try { recentsFile.write(JSON.stringify(next)); }
+      catch (cause) { showError("Could not update recent files", cause); }
+      return next;
+    });
+  }, [recentsFile, showError]);
   const saveNote = useCallback(async (note: Note, content: string) => {
     try {
       if (!directory.exists) directory.create({ intermediates: true, idempotent: true });
@@ -199,15 +200,16 @@ export default function App(): React.JSX.Element {
       else await openText(asset.uri);
     } catch (cause) { showError("File picker failed", cause); }
   }, [openPdf, openText, showError]);
+  const incomingHandled = useRef(false);
   useEffect(() => {
-    let mounted = true;
+    if (incomingHandled.current) return;
+    incomingHandled.current = true;
     void MatonDocs.getIncomingDocument().then((incoming) => {
-      if (!mounted || !incoming) return;
+      if (!incoming) return;
       if (incoming.action === "android.intent.action.EDIT" || incoming.action.endsWith("EDIT")) void openText(incoming.uri);
       else if (incoming.type === "application/pdf") void openPdf(incoming.uri);
       else void openText(incoming.uri);
     }).catch((cause: unknown) => showError("Could not inspect incoming file", cause));
-    return () => { mounted = false; };
   }, [openPdf, openText, showError]);
 
   const createNote = () => {
