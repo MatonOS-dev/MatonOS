@@ -56,7 +56,11 @@
         "android.permission.ACCESS_LOCAL_NETWORK",
         "android.permission.INTERNET",
         "android.permission.SYSTEM_ALERT_WINDOW"
-      ]
+      ],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon-foreground.png",
+        "backgroundColor": "#FFFFFF"
+      }
     },
     "plugins": [
       "./plugins/withArchives",
@@ -71,6 +75,7 @@
     "autolinking": {
       "nativeModulesDir": "./modules"
     },
-    "scheme": "matonos-archives"
+    "scheme": "matonos-archives",
+    "icon": "./assets/icon.png"
   }
 }
